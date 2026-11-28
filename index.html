@@ -400,14 +400,20 @@ function playArea(f){
  if(!PATHS){loadPaths();return'<div class="play"><span class="meta">Chargement…</span></div>'}
  var ps=pathsOf(f);if(!ps.length)return'<div class="play"><span class="meta">Fichier introuvable (prochain scan ce soir).</span></div>';
  if(PCPLAY){var pc=function(x,lab){return'<button class="playb" data-pcplay="'+esc(pcUrl(x))+'" data-fid="'+f.id+'" data-ptitle="'+esc(title(f))+'">'+lab+'</button>'};
-  if(ps.length===1)return'<div class="play"><div class="pbs">'+pc(ps[0],'▶ Lire dans VLC'+(ps[0][0]==='W'||ps[0][0]==='T'?' (Whale)':''))+'</div>'+pcHelp()+'</div>';
-  return'<div class="play"><div class="eps">'+ps.map(function(x){return pc(x,'▶ '+esc(epName(x[1])))}).join('')+'</div>'+pcHelp()+'</div>'}
+  M3U[f.id]=ps;var alt='<button class="lnk" data-m3u="'+f.id+'" data-ptitle="'+esc(title(f))+'" title="Télécharge un petit fichier à ouvrir avec VLC">📄 Ouvrir avec VLC (sans installation)</button>';
+  if(ps.length===1)return'<div class="play"><div class="pbs">'+alt+pc(ps[0],'▶ Lire dans VLC'+(ps[0][0]==='W'||ps[0][0]==='T'?' (Whale)':''))+'</div>'+pcHelp()+'</div>';
+  return'<div class="play"><div class="eps">'+ps.map(function(x){return pc(x,'▶ '+esc(epName(x[1])))}).join('')+'</div><div>'+alt.replace('Ouvrir avec VLC (sans installation)','Toute la série dans VLC (sans installation)')+'</div>'+pcHelp()+'</div>'}
  if(ps.length===1)return'<div class="play"><div class="pbs">'+Object.keys(PLAYERS).sort(function(a,b){return(b===PLAYER)-(a===PLAYER)}).map(function(k){return'<button class="playb'+(k==='nova'?' nova':'')+'" data-play="'+esc(smb(ps[0]))+'" data-sub="'+esc(subUrl(ps[0]))+'" data-fid="'+f.id+'" data-pl="'+k+'" data-ptitle="'+esc(title(f))+'">▶ '+PLAYERS[k][0]+'</button>'}).join('')+'</div></div>';
  var tog='<div class="st plsel">'+Object.keys(PLAYERS).map(function(k){return'<button data-setpl="'+k+'" class="'+(PLAYER===k?'on':'')+'">Lecteur : '+PLAYERS[k][0]+'</button>'}).join('')+'</div>';
  var groups={},order=[];ps.forEach(function(x){var d=x[1].split('/').slice(0,-1).join(' / ')||'—';if(!groups[d]){groups[d]=[];order.push(d)}groups[d].push(x)});
  return'<div class="play">'+tog+order.map(function(d,i){return'<details'+(i===0?' open':'')+'><summary tabindex="0">'+esc(d.split(' / ').pop())+' ('+groups[d].length+')</summary><div class="eps">'+groups[d].map(function(x){return'<button class="playb ep" data-play="'+esc(smb(x))+'" data-sub="'+esc(subUrl(x))+'" data-fid="'+f.id+'" data-ptitle="'+esc(title(f)+' '+epName(x[1]))+'">▶ '+esc(epName(x[1]))+'</button>'}).join('')+'</div></details>'}).join('')+'</div>';
 }
 function pcUrl(x){return'hmdbplay:///'+x[0]+'/'+x[1].split('/').map(encodeURIComponent).join('/')}
+var WINROOT={Z:'\\\\192.168.1.125\\Public\\Shared Videos',S:'\\\\192.168.1.125\\Public\\Shared Séries',W:'G:\\Vidéothèque',T:'G:\\Séries'};
+function winPath(x){return WINROOT[x[0]]+'\\'+x[1].split('/').join('\\')}
+function m3u(list,name){var t='#EXTM3U\r\n'+list.map(function(x){return'#EXTINF:-1,'+x[1].split('/').pop()+'\r\n'+winPath(x)}).join('\r\n')+'\r\n';
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'audio/x-mpegurl'}));a.download=(name||'film').replace(/[\\/:*?"<>|]+/g,' ').trim()+'.m3u';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000)}
+var M3U={};
 function pcHelp(){return'<span class="meta pchelp">Sur ce PC : installe une fois le petit lecteur HMDB (<a href="https://github.com/lafabrock/hmdb/tree/main/pc" target="_blank" rel="noopener">mode d\'emploi</a>).</span>'}
 function subUrl(x){return x&&x[2]?smb([x[0],x[2]]):''}
 function play(url,t,pl,sub,fid){
@@ -853,6 +859,7 @@ function saveUi(){lsSet('ui2',ui)}
 document.addEventListener('click',function(e){
  var b=e.target.closest('button');if(!b||(b.form&&b.type==='submit'))return;
  var d=b.dataset;
+ if(d.m3u!=null){var fm=FILMS[+d.m3u];if(fm)started(fm,'m3u',d.ptitle);m3u(M3U[+d.m3u]||[],d.ptitle);return}
  if(d.pcplay){if(d.fid!=null&&FILMS[+d.fid])started(FILMS[+d.fid],d.pcplay,d.ptitle);location.href=d.pcplay;return}
  if(d.play){play(d.play,d.ptitle,d.pl,d.sub,d.fid);return}
  if(d.fixq!=null){closeOV();fixOpen(+d.fixq);return}
