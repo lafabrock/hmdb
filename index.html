@@ -291,7 +291,7 @@ body.tv .fixit:focus{outline:4px solid #ffb300!important;background:#2a2a26}
 .pbflag{display:inline-block;font-size:13px;color:#ef6c00;margin-top:6px}
 .bdg.pbb{background:#ef6c00;color:#fff}
 body.tv .pbk:focus{outline:4px solid #ffb300!important}
-body.tv .pbov .mod{margin:auto;padding:26px;border-radius:16px}.pbov .mbtn .tvbtn{flex:1}</style>
+body.tv .pbov .mod{margin:auto;padding:26px;border-radius:16px}.pbov .mbtn .tvbtn{flex:1}.rndb.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}body.reqmode #rescan{display:none}</style>
 </head>
 <body>
 <header>
@@ -305,7 +305,7 @@ body.tv .pbov .mod{margin:auto;padding:26px;border-radius:16px}.pbov .mbtn .tvbt
  <div class="chips" id="ages"></div>
  <div class="chips" id="sts"></div>
  <div id="sorts"></div>
- <div class="chips"><button id="rnd" class="rndb">🎲 Film au hasard</button><button id="vw" class="rndb">▦ Galerie</button></div>
+ <div class="chips"><button id="rnd" class="rndb">🎲 Film au hasard</button><button id="vw" class="rndb">▦ Galerie</button><button id="rescan" class="rndb ghost" data-rescan="1" title="Demande au PC de rescanner les disques">🔄 Mettre à jour</button></div>
  <div class="stats"><span id="count"></span><span id="save"></span></div>
 </header>
 <main>
@@ -886,6 +886,7 @@ document.addEventListener('click',function(e){
  if(d.rq){var r0=REQ.filter(function(x){return x.id===d.rq})[0];if(r0)r0.statut=d.rs;render();send('updateRequest',{id:d.rq,statut:d.rs}).then(sync);return}
  if(d.rdel){REQ=REQ.filter(function(x){return x.id!==d.rdel});render();send('deleteRequest',{id:d.rdel}).then(sync);return}
  if(d.star!=null){var fs=FILMS[+d.star];togglePronto(fs);render();if(OV&&curId!=null)showCard(curId);else if(OV&&TVF!=null)tvRender();return}
+ if(d.rescan){if(!ME){flash('Entre ton code famille pour demander une mise à jour');return}send('requestScan',{}).then(function(j){flash(j&&j.ok?'🔄 Demandé : les nouveautés arrivent dans 10 min environ (PC allumé)':'Mets à jour le script Google (Code.gs) pour activer ce bouton')});return}
  if(d.pbq!=null){pbOpen(+d.pbq);return}
  if(d.pbk){b.classList.toggle('on');return}
  if(d.pbsend!=null){pbSend(+d.pbsend);return}

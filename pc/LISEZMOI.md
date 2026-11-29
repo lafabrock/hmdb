@@ -24,3 +24,10 @@ Le navigateur ne peut pas ouvrir VLC tout seul : on apprend une fois à Windows 
 3. Sur le site, ouvre un film → **▶ Lire dans VLC**. Le navigateur demande « Ouvrir … ? » la première fois : coche « Toujours autoriser » puis Ouvrir.
 
 Le lecteur n'ouvre que des vidéos du partage Public du WD (\\192.168.1.125\Public). Sans VLC installé, c'est le lecteur vidéo par défaut de Windows qui s'ouvre.
+
+## Mise à jour automatique (remplace la tâche de 21 h)
+
+1. Copie `hmdb-scan.ps1` (nouvelle version) et `hmdb-auto-install.ps1` dans `Documents\HMDB`, puis Débloquer.
+2. Dans `cmd` : `powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\Documents\HMDB\hmdb-auto-install.ps1"`
+
+Toutes les 10 minutes, le PC regarde si quelqu'un a cliqué **🔄 Mettre à jour** sur le site, et rescanne aussi tout seul une fois par jour. Les passages manqués (PC éteint, en veille) sont rattrapés au réveil.

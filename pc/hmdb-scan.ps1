@@ -1,5 +1,8 @@
 # HMDB - envoie la liste des films et series au Google Sheet de la famille.
-# Lance automatiquement par le Planificateur de taches Windows (voir LISEZMOI).
+# Lance automatiquement par le Planificateur de taches Windows (voir hmdb-auto-install.ps1).
+# Avec -Auto : ne scanne que si quelqu'un a clique "Mettre a jour" sur le site,
+# ou si le dernier scan a plus de 20 heures.
+param([switch]$Auto)
 # Fichier volontairement sans accents : les chemins accentues sont trouves avec le joker "?".
 
 $Api  = 'https://script.google.com/macros/s/AKfycbweBnYtZOBvW1vszKQgli5UUdwyPMecMkSCiPwRKJQVIpombUxYVFf3Y0XsSlBkGk3C/exec'
@@ -14,6 +17,15 @@ $Roots = @(
 )
 
 $Log  = Join-Path $PSScriptRoot 'hmdb-scan.log'
+
+if ($Auto) {
+  try {
+    $st = Invoke-RestMethod -Uri ($Api + '?action=scanStatus') -TimeoutSec 60
+    $old = $true
+    if ($st.last) { $old = ((Get-Date) - [datetime]::ParseExact($st.last, 'yyyy-MM-dd HH:mm', $null)).TotalHours -gt 20 }
+    if (-not $st.requested -and -not $old) { exit 0 }
+  } catch { exit 0 }   # pas de reseau : on reessaiera au prochain passage
+}
 $Exts = '.mkv', '.mp4', '.avi', '.m4v', '.srt', '.ass', '.ssa', '.sub', '.vtt'
 $files = New-Object System.Collections.Generic.List[object]
 $report = @()

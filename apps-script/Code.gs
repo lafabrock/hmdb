@@ -117,6 +117,11 @@ function doGet(e) {
     });
     return json_({ ok: true, paths: map });
   }
+  // Le PC demande s'il doit scanner (bouton « Mettre à jour » du site)
+  if (e.parameter.action === 'scanStatus') {
+    var pr = PropertiesService.getScriptProperties();
+    return json_({ ok: true, requested: pr.getProperty('scanReq') || '', last: pr.getProperty('scanDate') || '' });
+  }
   if (e.parameter.action === 'library') { var l = library_(); return json_({ ok: true, library: l.library, updated: l.updated }); }
   var u = user_(e.parameter.code);
   if (!u) return json_({ ok: false, error: 'code' });
@@ -134,6 +139,11 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     // Correction manuelle de la fiche TMDB d'un titre (partagée par toute la famille)
+    if (body.action === 'requestScan') {
+      PropertiesService.getScriptProperties().setProperty('scanReq', u.nom + ' ' + today_());
+      return json_({ ok: true });
+    }
+
     if (body.action === 'setMatch') {
       var mk = String(body.key || ''), ref = String(body.ref || '');
       if (!mk || (ref && !/^(tv|movie):\d+$/.test(ref))) return json_({ ok: false, error: 'ref' });
@@ -189,6 +199,7 @@ function doPost(e) {
       try { cs.hideSheet(); } catch (err) {}
       var stamp = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd HH:mm');
       PropertiesService.getScriptProperties().setProperty('scanDate', stamp);
+      PropertiesService.getScriptProperties().deleteProperty('scanReq');
       CacheService.getScriptCache().remove('lib');
       return json_({ ok: true, titres: lib.length, fichiers: (body.files || []).length, date: stamp, dispo: dispo });
     }
