@@ -39,7 +39,9 @@ foreach ($root in $Roots) {
     Where-Object { $Exts -contains $_.Extension.ToLower() } |
     ForEach-Object {
       $rel = $_.FullName.Substring($base.Length + 1) -replace '\\', '/'
-      $mt  = ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds()
+      # date d'arrivee : la plus recente entre modification et creation (une copie garde l'ancienne date de modification)
+      $d = $_.LastWriteTimeUtc; if ($_.CreationTimeUtc -gt $d) { $d = $_.CreationTimeUtc }
+      $mt  = ([DateTimeOffset]$d).ToUnixTimeMilliseconds()
       $files.Add([ordered]@{ r = $root.r; p = $rel; s = $_.Length; m = $mt })
       $n++
     }
