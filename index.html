@@ -795,7 +795,7 @@ function card(f){
   '<div class="st">'+STS.map(function(x){return'<button data-id="'+f.id+'" data-s="'+x[0]+'" class="'+(s===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div></div></div>';
 }
 var SHOWN={};
-function shelf(t,list,min){list=list.filter(function(f){return !SHOWN[f.id]});if(list.length<(min||1))return'';list.forEach(function(f){SHOWN[f.id]=1});return'<div class="rrow"><h3>'+t+'</h3><div class="rscroll">'+list.map(tile).join('')+'</div></div>'}
+function shelf(t,list,min){list=list.filter(function(f){return !SHOWN[f.id]});if(list.length<(min||1))return'';list.forEach(function(f){SHOWN[f.id]=1});var sel=list.filter(function(f){return f.id===SEL})[0];return'<div class="rrow"><h3>'+t+'</h3><div class="rscroll">'+list.map(tile).join('')+'</div>'+(sel?'<div class="gdet">'+card(sel)+'</div>':'')+'</div>'}
 function recentRow(){
  SHOWN={};
  if(!LIB()||ui.q||ui.cat||ui.yr||ui.st!=='all')return'';
