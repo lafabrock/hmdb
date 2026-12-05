@@ -739,16 +739,18 @@ function card(f){
   '<button class="pronto'+(isPronto(f)?' on':'')+'" data-star="'+f.id+'">'+(isPronto(f)?'⭐ À regarder pronto ✓':'☆ À regarder pronto')+'</button>'+
   '<div class="st">'+STS.map(function(x){return'<button data-id="'+f.id+'" data-s="'+x[0]+'" class="'+(s===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div></div></div>';
 }
-function shelf(t,list,min){if(list.length<(min||1))return'';return'<div class="rrow"><h3>'+t+'</h3><div class="rscroll">'+list.map(tile).join('')+'</div></div>'}
+var SHOWN={};
+function shelf(t,list,min){list=list.filter(function(f){return !SHOWN[f.id]});if(list.length<(min||1))return'';list.forEach(function(f){SHOWN[f.id]=1});return'<div class="rrow"><h3>'+t+'</h3><div class="rscroll">'+list.map(tile).join('')+'</div></div>'}
 function recentRow(){
+ SHOWN={};
  if(!LIB()||ui.q||ui.cat||ui.yr||ui.st!=='all')return'';
  var lib=scope(),free=function(f){var x=st(f);return x!=='vu'&&x!=='non'};
  var H='';
  H+=shelf('▶ En cours de visionnage'+(PROF!=='famille'?' · '+esc(profOf(PROF)[1]):''),lib.filter(function(f){return st(f)==='encours'}).sort(function(a,b){return b.add-a.add}));
- H+=shelf('🆕 Récemment ajoutés',lib.filter(function(f){return f.add}).sort(function(a,b){return b.add-a.add}).slice(0,12),4);
+ H+=shelf('🆕 Récemment ajoutés',lib.filter(function(f){return f.add&&!SHOWN[f.id]}).sort(function(a,b){return b.add-a.add}).slice(0,12),4);
  var nb=function(f){var d=DET[pkey(f)];return d?(+d.im||d.vote||0):0};
- H+=shelf('⭐ Les mieux notés',lib.filter(function(f){return st(f)!=='non'&&nb(f)>=7.5}).sort(function(a,b){return nb(b)-nb(a)}).slice(0,12),4);
- return H?H+'<h3 class="rall">'+(ui.tab==='ser'?'Toutes les séries':'Tous les films')+'</h3>':'';
+ H+=shelf('⭐ Les mieux notés',lib.filter(function(f){return !SHOWN[f.id]&&st(f)!=='non'&&nb(f)>=7.5}).sort(function(a,b){return nb(b)-nb(a)}).slice(0,12),4);
+ return H?H+'<h3 class="rall">'+(ui.tab==='ser'?'Les autres séries':'Les autres films')+'</h3>':'';
 }
 function tile(f){
  var s=st(f),c=color(f),T=title(f),Y=year(f),d=DET[pkey(f)];
@@ -828,7 +830,7 @@ function render(){
  $('count').textContent=rows.length+' titre'+(rows.length>1?'s':'');
  var H;
  if(!rows.length)H='<div class="empty">Aucun film ne correspond.</div>';
- else if(ui.view==='gal')H=recentRow()+'<div class="gal">'+rows.map(function(f){return SEL===f.id?tile(f)+'<div class="gdet">'+card(f)+'</div>':tile(f)}).join('')+'</div>';
+ else if(ui.view==='gal'){var top=recentRow();H=top+'<div class="gal">'+rows.filter(function(f){return !SHOWN[f.id]}).map(function(f){return SEL===f.id?tile(f)+'<div class="gdet">'+card(f)+'</div>':tile(f)}).join('')+'</div>'}
  else H=TV?'<div class="tvlist">'+rows.map(tvRow).join('')+'</div>':rows.map(card).join('');
  $('list').innerHTML=H;hydrate();
  if(OPEN){OPEN=false;var gd=document.querySelector('.gdet');if(gd)try{gd.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
