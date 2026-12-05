@@ -725,6 +725,10 @@ function debArea(f,tv){
  var cls=tv?'tvbtn play':'playb',L=f.deb.slice(0,60);
  var b=function(x,lab,k){return'<button class="'+cls+(k==='nova'?' nova':'')+'" data-play="'+esc(x.u)+'" data-fid="'+f.id+'" data-pl="'+(k||PLAYER)+'" data-ptitle="'+esc(title(f)+(L.length>1?' '+debName(x):''))+'">'+lab+'</button>'};
  var and=!!window.HMDBTV||/Android/i.test(navigator.userAgent);
+ if(PCPLAY&&!tv){var pcb=function(x,lab){return'<button class="playb" data-pcplay="hmdbplay:///U/'+encodeURIComponent(x.u)+'" data-fid="'+f.id+'" data-ptitle="'+esc(title(f))+'">'+lab+'</button>'};
+  var m3=function(x){return'<button class="lnk" data-play="'+esc(x.u)+'" data-fid="'+f.id+'" data-pl="vlc" data-ptitle="'+esc(title(f))+'">📄 Fichier .m3u pour VLC</button>'};
+  if(L.length===1)return'<div class="play"><div class="pbs">'+pcb(L[0],'☁️ Lire dans VLC')+m3(L[0])+'</div></div>';
+  return'<div class="play"><details><summary tabindex="0">☁️ Debrid-Link ('+L.length+')</summary><div class="eps">'+L.map(function(x){return pcb(x,'☁️ '+esc(debName(x)))}).join('')+'</div></details></div>'}
  if(L.length===1&&!and)return'<div class="play"><div class="pbs">'+b(L[0],'☁️ Lire dans VLC')+'</div><span class="meta">Télécharge un petit fichier .m3u à ouvrir avec VLC.</span></div>';
  if(L.length===1){var ks=Object.keys(PLAYERS).sort(function(a,c){return(c===PLAYER)-(a===PLAYER)});return(tv?'':'<div class="play"><div class="pbs">')+ks.map(function(k){return b(L[0],'☁️ '+PLAYERS[k][0],k)}).join('')+(tv?'':'</div></div>')}
  return(tv?'':'<div class="play"><details><summary tabindex="0">☁️ Debrid-Link ('+L.length+')</summary><div class="eps">')+L.map(function(x){return b(x,'☁️ '+esc(debName(x)))}).join('')+(tv?'':'</div></details></div>');
