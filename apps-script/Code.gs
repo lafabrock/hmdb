@@ -251,10 +251,15 @@ function debrid_(ip) {
   if (!key) return { ok: false, error: 'nokey' };
   ip = /^[0-9a-fA-F.:]{3,45}$/.test(String(ip || '')) ? String(ip) : '';
   var cache = CacheService.getScriptCache(), ck = 'debrid:' + ip;
-  var hit = cache.get(ck);
-  if (hit) return { ok: true, files: JSON.parse(hit), cached: true };
+  var n = +(cache.get(ck + ':n') || 0);
+  if (n) {
+    var keys = []; for (var k = 0; k < n; k++) keys.push(ck + ':' + k);
+    var parts = cache.getAll(keys), txt0 = '';
+    for (var k2 = 0; k2 < n; k2++) { if (parts[ck + ':' + k2] == null) { txt0 = null; break; } txt0 += parts[ck + ':' + k2]; }
+    if (txt0) return { ok: true, files: JSON.parse(txt0), cached: true };
+  }
   var files = [], VID = /\.(mkv|mp4|avi|m4v|mov|ts|wmv)$/i;
-  for (var page = 0; page < 20; page++) {
+  for (var page = 0; page < 200; page++) {
     var url = 'https://debrid-link.com/api/v2/seedbox/list?perPage=50&page=' + page + (ip ? '&ip=' + encodeURIComponent(ip) : '');
     var r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true });
     var j;
@@ -271,8 +276,11 @@ function debrid_(ip) {
     var pg = j.pagination || {};
     if (list.length < 50 || pg.next === -1 || (pg.pages && page + 1 >= pg.pages)) break;
   }
-  var txt = JSON.stringify(files);
-  if (txt.length < 90000) cache.put(ck, txt, 600);
+  // Mémoire de 10 min, découpée en morceaux (le cache Google limite chaque valeur à 100 Ko)
+  var txt = JSON.stringify(files), CH = 90000, put = {}, c = 0;
+  for (var i = 0; i < txt.length; i += CH) put[ck + ':' + (c++)] = txt.slice(i, i + CH);
+  put[ck + ':n'] = String(c);
+  if (c < 900) try { cache.putAll(put, 600); } catch (e) {}
   return { ok: true, files: files };
 }
 
