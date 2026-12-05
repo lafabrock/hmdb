@@ -1,6 +1,7 @@
 # HMDB - lecture sur PC : ouvre dans VLC un film du WD demande par le site.
 # Appele par Windows pour les liens hmdbplay:///<racine>/<chemin> (voir hmdb-play-install.ps1).
-# Par securite, n'ouvre que des fichiers video du partage Public du WD ou de Whale (G:).
+# Par securite, n'ouvre que des fichiers video du partage Public du WD ou de Whale (G:),
+# et les liens https des serveurs Debrid-Link.
 param([string]$Url)
 
 $Nas = '\\192.168.1.125\Public'
@@ -15,6 +16,16 @@ try {
   $rest = $Url -replace '^hmdbplay:/*', ''
   $parts = @($rest.Split('/') | Where-Object { $_ -ne '' } | ForEach-Object { [Uri]::UnescapeDataString($_) })
   if ($parts.Count -lt 2) { throw 'lien incomplet' }
+  $vlc = @("$env:ProgramFiles\VideoLAN\VLC\vlc.exe", "${env:ProgramFiles(x86)}\VideoLAN\VLC\vlc.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+  # Lien Debrid-Link (seedbox) : hmdbplay:///U/<lien https encode>. Seuls les serveurs Debrid-Link sont acceptes.
+  if ($parts[0] -eq 'U') {
+    $link = [Uri]($parts[1..($parts.Count - 1)] -join '/')
+    if ($link.Scheme -ne 'https') { throw 'lien non https' }
+    if ($link.Host -notmatch '(^|\.)(debrid\.link|debrid-link\.(com|fr))$') { throw ('serveur non autorise : ' + $link.Host) }
+    if ($vlc) { Start-Process -FilePath $vlc -ArgumentList ('"' + $link.AbsoluteUri + '"') }
+    else { Start-Process -FilePath $link.AbsoluteUri }
+    exit
+  }
   $root = $Roots[$parts[0]]
   if (-not $root) { throw 'racine inconnue' }
   $rel = @($parts[1..($parts.Count - 1)])

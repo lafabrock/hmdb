@@ -134,6 +134,8 @@ function doPost(e) {
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'json' }); }
   var u = user_(body.code);
   if (!u) return json_({ ok: false, error: 'code' });
+  // Debrid-Link : hors du verrou (appel réseau), réservé aux membres de la famille
+  if (body.action === 'debrid') { try { return json_(debrid_(body.ip)); } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); } }
   var admin = u.role === 'admin';
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -236,4 +238,56 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+/* ---------- Debrid-Link (seedbox) ----------
+ * La clé API reste ici, jamais dans le site public.
+ * Réglage : Paramètres du projet > Propriétés du script > DEBRID_KEY = ta clé API Debrid-Link.
+ * Renvoie les fichiers vidéo des torrents terminés, avec leur lien direct de lecture.
+ */
+function debrid_(ip) {
+  var key = PropertiesService.getScriptProperties().getProperty('DEBRID_KEY');
+  if (!key) return { ok: false, error: 'nokey' };
+  ip = /^[0-9a-fA-F.:]{3,45}$/.test(String(ip || '')) ? String(ip) : '';
+  var cache = CacheService.getScriptCache(), ck = 'debrid:' + ip;
+  var n = +(cache.get(ck + ':n') || 0);
+  if (n) {
+    var keys = []; for (var k = 0; k < n; k++) keys.push(ck + ':' + k);
+    var parts = cache.getAll(keys), txt0 = '';
+    for (var k2 = 0; k2 < n; k2++) { if (parts[ck + ':' + k2] == null) { txt0 = null; break; } txt0 += parts[ck + ':' + k2]; }
+    if (txt0) return { ok: true, files: JSON.parse(txt0), cached: true };
+  }
+  var files = [], VID = /\.(mkv|mp4|avi|m4v|mov|ts|wmv)$/i;
+  for (var page = 0; page < 200; page++) {
+    var url = 'https://debrid-link.com/api/v2/seedbox/list?perPage=50&page=' + page + (ip ? '&ip=' + encodeURIComponent(ip) : '');
+    var r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true });
+    var j;
+    try { j = JSON.parse(r.getContentText()); } catch (e) { return { ok: false, error: 'réponse illisible (' + r.getResponseCode() + ')' }; }
+    if (!j.success) return { ok: false, error: j.error || ('HTTP ' + r.getResponseCode()) };
+    var list = j.value || [];
+    list.forEach(function (t) {
+      if ((t.downloadPercent || 0) < 100) return;
+      (t.files || []).forEach(function (f) {
+        if (!f.downloadUrl || !VID.test(f.name || '') || (f.size || 0) < 50 * 1024 * 1024) return;
+        files.push({ tid: String(t.id), t: String(t.name || ''), c: +t.created || 0, n: String(f.name), s: +f.size || 0, u: String(f.downloadUrl) });
+      });
+    });
+    var pg = j.pagination || {};
+    if (list.length < 50 || pg.next === -1 || (pg.pages && page + 1 >= pg.pages)) break;
+  }
+  // Mémoire de 10 min, découpée en morceaux (le cache Google limite chaque valeur à 100 Ko)
+  var txt = JSON.stringify(files), CH = 90000, put = {}, c = 0;
+  for (var i = 0; i < txt.length; i += CH) put[ck + ':' + (c++)] = txt.slice(i, i + CH);
+  put[ck + ':n'] = String(c);
+  if (c < 900) try { cache.putAll(put, 600); } catch (e) {}
+  return { ok: true, files: files };
+}
+
+/* À lancer une fois depuis l'éditeur (bouton Exécuter) : Google demande alors l'autorisation
+ * « Se connecter à un service externe », nécessaire pour interroger Debrid-Link.
+ * Le résultat s'affiche dans le journal d'exécution. */
+function testDebrid() {
+  var r = debrid_('');
+  Logger.log(r.ok ? ('OK : ' + r.files.length + ' fichier(s) vidéo. Exemple : ' + (r.files[0] ? r.files[0].n : '—')) : ('Erreur : ' + r.error));
 }
