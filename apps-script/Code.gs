@@ -135,7 +135,7 @@ function doPost(e) {
   var u = user_(body.code);
   if (!u) return json_({ ok: false, error: 'code' });
   // Debrid-Link : hors du verrou (appel réseau), réservé aux membres de la famille
-  if (body.action === 'debrid') return json_(debrid_(body.ip));
+  if (body.action === 'debrid') { try { return json_(debrid_(body.ip)); } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); } }
   var admin = u.role === 'admin';
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -274,4 +274,12 @@ function debrid_(ip) {
   var txt = JSON.stringify(files);
   if (txt.length < 90000) cache.put(ck, txt, 600);
   return { ok: true, files: files };
+}
+
+/* À lancer une fois depuis l'éditeur (bouton Exécuter) : Google demande alors l'autorisation
+ * « Se connecter à un service externe », nécessaire pour interroger Debrid-Link.
+ * Le résultat s'affiche dans le journal d'exécution. */
+function testDebrid() {
+  var r = debrid_('');
+  Logger.log(r.ok ? ('OK : ' + r.files.length + ' fichier(s) vidéo. Exemple : ' + (r.files[0] ? r.files[0].n : '—')) : ('Erreur : ' + r.error));
 }
