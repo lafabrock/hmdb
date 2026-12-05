@@ -134,6 +134,8 @@ function doPost(e) {
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'json' }); }
   var u = user_(body.code);
   if (!u) return json_({ ok: false, error: 'code' });
+  // Debrid-Link : hors du verrou (appel réseau), réservé aux membres de la famille
+  if (body.action === 'debrid') return json_(debrid_(body.ip));
   var admin = u.role === 'admin';
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -236,4 +238,40 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+/* ---------- Debrid-Link (seedbox) ----------
+ * La clé API reste ici, jamais dans le site public.
+ * Réglage : Paramètres du projet > Propriétés du script > DEBRID_KEY = ta clé API Debrid-Link.
+ * Renvoie les fichiers vidéo des torrents terminés, avec leur lien direct de lecture.
+ */
+function debrid_(ip) {
+  var key = PropertiesService.getScriptProperties().getProperty('DEBRID_KEY');
+  if (!key) return { ok: false, error: 'nokey' };
+  ip = /^[0-9a-fA-F.:]{3,45}$/.test(String(ip || '')) ? String(ip) : '';
+  var cache = CacheService.getScriptCache(), ck = 'debrid:' + ip;
+  var hit = cache.get(ck);
+  if (hit) return { ok: true, files: JSON.parse(hit), cached: true };
+  var files = [], VID = /\.(mkv|mp4|avi|m4v|mov|ts|wmv)$/i;
+  for (var page = 0; page < 20; page++) {
+    var url = 'https://debrid-link.com/api/v2/seedbox/list?perPage=50&page=' + page + (ip ? '&ip=' + encodeURIComponent(ip) : '');
+    var r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true });
+    var j;
+    try { j = JSON.parse(r.getContentText()); } catch (e) { return { ok: false, error: 'réponse illisible (' + r.getResponseCode() + ')' }; }
+    if (!j.success) return { ok: false, error: j.error || ('HTTP ' + r.getResponseCode()) };
+    var list = j.value || [];
+    list.forEach(function (t) {
+      if ((t.downloadPercent || 0) < 100) return;
+      (t.files || []).forEach(function (f) {
+        if (!f.downloadUrl || !VID.test(f.name || '') || (f.size || 0) < 50 * 1024 * 1024) return;
+        files.push({ tid: String(t.id), t: String(t.name || ''), c: +t.created || 0, n: String(f.name), s: +f.size || 0, u: String(f.downloadUrl) });
+      });
+    });
+    var pg = j.pagination || {};
+    if (list.length < 50 || pg.next === -1 || (pg.pages && page + 1 >= pg.pages)) break;
+  }
+  var txt = JSON.stringify(files);
+  if (txt.length < 90000) cache.put(ck, txt, 600);
+  return { ok: true, files: files };
 }
