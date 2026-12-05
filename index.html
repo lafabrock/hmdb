@@ -315,8 +315,11 @@ main.g{max-width:none;padding-left:16px;padding-right:16px}
 .agb{background:#2a2f37;border-radius:5px;font-size:11px;font-weight:700;padding:2px 6px}
 .tile.sel{border-color:var(--acc)}.tile.sel .pz{outline:none}
 .rscroll .tile{flex:0 0 240px}
-body.tv .gal{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
-body.tv .rscroll .tile{flex:0 0 270px}
+body.tv .gal{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px}
+body.tv .rscroll .tile{flex:0 0 215px}
+body.tv .tile .pz{width:56px;height:84px}
+body.tv .tile{padding:7px;gap:9px}
+.fnote{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px;color:var(--mute);font-size:14px}
 body.tv .tile .tt{font-size:16px}
 body.tv .tile .ty,body.tv .tile .tn{font-size:14px}
 body.tv .tile:focus{outline:4px solid #ffb300!important;outline-offset:2px;transform:scale(1.04)}
@@ -774,7 +777,7 @@ function chips(){
  $('vw').textContent=ui.view==='gal'?'☰ Liste':'▦ Cartes';
  $('rnd').textContent=ui.tab==='ser'?'🎲 Série au hasard':'🎲 Film au hasard';
  var nf=(ui.cat?1:0)+(ui.yr?1:0)+(ui.st!=='all'?1:0)+(ui.age?1:0)+(LIB()&&ui.sort!=='new'?1:0);
- document.body.classList.toggle('nofilt',!ui.filt);
+ document.body.classList.toggle('nofilt',!ui.filt&&!nf);
  $('flt').textContent='⚙ Filtres'+(nf?' ('+nf+')':'')+(ui.filt?' ▴':' ▾');$('flt').classList.toggle('on',!!nf);
 }
 function card(f){
@@ -798,7 +801,8 @@ var SHOWN={};
 function shelf(t,list,min){list=list.filter(function(f){return !SHOWN[f.id]});if(list.length<(min||1))return'';list.forEach(function(f){SHOWN[f.id]=1});var sel=list.filter(function(f){return f.id===SEL})[0];return'<div class="rrow"><h3>'+t+'</h3><div class="rscroll">'+list.map(tile).join('')+'</div>'+(sel?'<div class="gdet">'+card(sel)+'</div>':'')+'</div>'}
 function recentRow(){
  SHOWN={};
- if(!LIB()||ui.q||ui.cat||ui.yr||ui.st!=='all')return'';
+ if(!LIB()||ui.q)return'';
+ if(ui.cat||ui.yr||ui.st!=='all')return'<div class="fnote">Un filtre est actif, les rangées « En cours », « Récemment ajoutés » et « Les mieux notés » sont masquées. <button class="rndb" data-rst="1">Retirer les filtres</button></div>';
  var lib=scope(),free=function(f){var x=st(f);return x!=='vu'&&x!=='non'};
  var H='';
  H+=shelf('▶ En cours de visionnage'+(PROF!=='famille'?' · '+esc(profOf(PROF)[1]):''),lib.filter(function(f){return st(f)==='encours'}).sort(function(a,b){return b.add-a.add}));
@@ -976,6 +980,7 @@ document.addEventListener('click',function(e){
  if(b.id==='rnd'||d.rnd){if(ui.tab==='req'){ui.tab='lib';render()}pick();return}
  if(d.close){closeOV();return}
  if(d.debre){DEBERR='';DEB=null;loadDeb(true);render();return}
+ if(d.rst){ui.cat='';ui.yr='';ui.st='all';saveUi();render();return}
  if(d.flt){ui.filt=!ui.filt;saveUi();render();if(ui.filt&&TV){var c0=document.querySelector('#cats .chip,#sts .chip');if(c0)c0.focus()}return}
  if(b.id==='vw'){ui.view=ui.view==='gal'?'list':'gal';saveUi();render();return}
  if(d.logout){CODE='';ME=null;PATHS=null;try{localStorage.removeItem('films912-paths')}catch(e){}lsSet('code','');lsSet('me',null);render();return}
