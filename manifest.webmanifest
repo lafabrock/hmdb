@@ -1,0 +1,17 @@
+{
+  "name": "HMDB — L'Hirondelle Movie Data Base",
+  "short_name": "HMDB",
+  "description": "La vidéothèque de la famille : films, séries, Debrid-Link.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121518",
+  "theme_color": "#121518",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
