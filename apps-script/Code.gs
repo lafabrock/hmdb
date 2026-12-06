@@ -143,6 +143,8 @@ function doPost(e) {
     // Correction manuelle de la fiche TMDB d'un titre (partagée par toute la famille)
     if (body.action === 'requestScan') {
       PropertiesService.getScriptProperties().setProperty('scanReq', u.nom + ' ' + today_());
+      // Debrid-Link : on oublie la liste en mémoire pour relire la seedbox tout de suite
+      PropertiesService.getScriptProperties().setProperty('debridGen', String(Date.now()));
       return json_({ ok: true });
     }
 
@@ -250,7 +252,7 @@ function debrid_(ip) {
   var key = PropertiesService.getScriptProperties().getProperty('DEBRID_KEY');
   if (!key) return { ok: false, error: 'nokey' };
   ip = /^[0-9a-fA-F.:]{3,45}$/.test(String(ip || '')) ? String(ip) : '';
-  var cache = CacheService.getScriptCache(), ck = 'debrid:' + ip;
+  var cache = CacheService.getScriptCache(), ck = 'debrid:' + (PropertiesService.getScriptProperties().getProperty('debridGen') || '') + ':' + ip;
   var n = +(cache.get(ck + ':n') || 0);
   if (n) {
     var keys = []; for (var k = 0; k < n; k++) keys.push(ck + ':' + k);

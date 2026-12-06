@@ -8,7 +8,8 @@ if (-not (Test-Path $script)) { Write-Host "hmdb-scan.ps1 introuvable a cote de 
 # l'ancienne tache de 21 h n'est plus utile
 schtasks /Delete /TN "HMDB scan" /F 2>$null | Out-Null
 
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $script + '" -Auto')
+# conhost --headless : lance PowerShell sans aucune fenetre (plus de clignotement toutes les 10 minutes)
+$action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $script + '" -Auto')
 $every  = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 10)
 $logon  = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $set    = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew

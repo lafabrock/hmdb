@@ -334,7 +334,7 @@ body.tv .tile:focus .pz{outline:none;box-shadow:none}
  <div id="who" class="who"></div>
  <div class="tabs" id="tabs"></div>
  <input id="q" type="search" placeholder="Rechercher un titre, un réalisateur, une année, une saga…">
- <div class="chips"><button id="rnd" class="rndb">🎲 Film au hasard</button><button id="flt" class="rndb ghost" data-flt="1">⚙ Filtres</button><button id="vw" class="rndb">▦ Cartes</button></div>
+ <div class="chips"><button id="rnd" class="rndb">🎲 Film au hasard</button><button id="flt" class="rndb ghost" data-flt="1">⚙ Filtres</button><button id="vw" class="rndb">▦ Cartes</button><button id="rescan" class="rndb ghost" data-rescan="1" title="Actualise Debrid-Link et demande à l'ACER de rescanner le WD et Whale">🔄 Mettre à jour</button></div>
  <div class="chips" id="cats"></div>
  <div class="chips" id="sagas"></div>
  <div class="chips" id="years"></div>
@@ -997,7 +997,7 @@ document.addEventListener('click',function(e){
  if(d.rq){var r0=REQ.filter(function(x){return x.id===d.rq})[0];if(r0)r0.statut=d.rs;render();send('updateRequest',{id:d.rq,statut:d.rs}).then(sync);return}
  if(d.rdel){REQ=REQ.filter(function(x){return x.id!==d.rdel});render();send('deleteRequest',{id:d.rdel}).then(sync);return}
  if(d.star!=null){var fs=FILMS[+d.star];togglePronto(fs);render();if(OV&&curId!=null)showCard(curId);else if(OV&&TVF!=null)tvRender();return}
- if(d.rescan){if(!ME){flash('Entre ton code famille pour demander une mise à jour');return}send('requestScan',{}).then(function(j){flash(j&&j.ok?'🔄 Demandé : les nouveautés arrivent dans 10 min environ (PC allumé)':'Mets à jour le script Google (Code.gs) pour activer ce bouton')});return}
+ if(d.rescan){if(!ME){flash('Entre ton code famille pour demander une mise à jour');return}send('requestScan',{}).then(function(j){if(j&&j.ok){flash('🔄 Debrid-Link actualisé. WD et Whale : scan par l\'ACER dans 10 min s\'il est allumé, sinon dès son prochain démarrage.');setTimeout(function(){location.reload()},2500)}else flash('Mets à jour le script Google (Code.gs) pour activer ce bouton')});return}
  if(d.pbq!=null){pbOpen(+d.pbq);return}
  if(d.pbk){b.classList.toggle('on');return}
  if(d.pbsend!=null){pbSend(+d.pbsend);return}
