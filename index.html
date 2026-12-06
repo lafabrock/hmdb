@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HMDB — L'Hirondelle Movie Data Base</title>
 <link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121518">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#121518;--card:#1b1f25;--ink:#f1efe9;--mute:#a7abb2;--line:#2f343c;--acc:#f2b544;--accd:#f2b544;--vu:#43a047;--av:#1e88e5;--non:#8a8a8a;color-scheme:dark}
 *{box-sizing:border-box}
@@ -1108,5 +1111,6 @@ if(API)jget(API+'?action=library').then(function(j){
 })();
 
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!/[?&](tv|app)=1/.test(location.search)&&!window.HMDBTV)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
