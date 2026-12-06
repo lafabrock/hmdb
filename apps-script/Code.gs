@@ -176,8 +176,18 @@ function doPost(e) {
     }
 
     if (body.action === 'scan') {
-      if (!admin) return json_({ ok: false, error: 'droits' });
-      var lib = hmdbBuildLibrary(body.files || [], corrections_());
+      // Scan partiel (box / tablette : WD seulement) : les autres disques reprennent leur dernière liste connue
+      var roots = Array.isArray(body.roots) ? body.roots.map(String) : null;
+      if (!admin && !(roots && roots.every(function (r) { return r === 'Z' || r === 'S'; }))) return json_({ ok: false, error: 'droits' });
+      var files = body.files || [];
+      var fsh = sheetOrCreate_('Fichiers', ['Racine', 'Chemin', 'Taille', 'Date']);
+      if (roots) {
+        if (fsh.getLastRow() < 2) return json_({ ok: false, error: 'Fais d\'abord un scan complet depuis l\'ACER' });
+        fsh.getRange(2, 1, fsh.getLastRow() - 1, 4).getValues().forEach(function (r) {
+          if (roots.indexOf(String(r[0])) < 0) files.push({ r: String(r[0]), p: String(r[1]), s: +r[2] || 0, m: +r[3] || 0 });
+        });
+      }
+      var lib = hmdbBuildLibrary(files, corrections_());
       if (!lib.length) return json_({ ok: false, error: 'aucun titre reconnu : rien n\'a été modifié' });
       var HEAD = ['Titre', 'Année', 'Catégorie', 'Saga', 'Emplacement', 'Ajouté (horodatage)', 'Langues', 'Go WD', 'Go Whale', 'Fichiers WD'];
       var vs = sheetOrCreate_('Vidéothèque', HEAD);
@@ -190,6 +200,13 @@ function doPost(e) {
         vs.getRange(2, 1, lib.length, HEAD.length).setValues(lib.map(function (r) { var x = r.slice(0, HEAD.length); while (x.length < HEAD.length) x.push(''); return x; }));
       }
       var dispo = fulfilRequests_(lib);
+      // liste brute des fichiers, pour les prochains scans partiels (onglet masqué)
+      fsh.getRange(2, 1, Math.max(fsh.getMaxRows() - 1, 1), 4).clearContent();
+      if (files.length) {
+        if (fsh.getMaxRows() < files.length + 1) fsh.insertRowsAfter(fsh.getMaxRows(), files.length + 1 - fsh.getMaxRows());
+        fsh.getRange(2, 1, files.length, 4).setValues(files.map(function (f) { return [f.r, f.p, f.s || 0, f.m || 0]; }));
+      }
+      try { fsh.hideSheet(); } catch (err) {}
       // Chemins des fichiers (privé : servi uniquement avec un code famille, onglet masqué)
       var cs = sheetOrCreate_('Chemins', ['Titre', 'Année', 'Racine', 'Chemin', 'Sous-titres']);
       if (cs.getMaxColumns() < 5) cs.insertColumnsAfter(cs.getMaxColumns(), 5 - cs.getMaxColumns());
@@ -203,7 +220,7 @@ function doPost(e) {
       try { cs.hideSheet(); } catch (err) {}
       var stamp = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd HH:mm');
       PropertiesService.getScriptProperties().setProperty('scanDate', stamp);
-      PropertiesService.getScriptProperties().deleteProperty('scanReq');
+      if (!roots) PropertiesService.getScriptProperties().deleteProperty('scanReq');
       CacheService.getScriptCache().remove('lib');
       return json_({ ok: true, titres: lib.length, fichiers: (body.files || []).length, date: stamp, dispo: dispo });
     }

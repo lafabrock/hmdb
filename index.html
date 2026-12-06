@@ -997,7 +997,14 @@ document.addEventListener('click',function(e){
  if(d.rq){var r0=REQ.filter(function(x){return x.id===d.rq})[0];if(r0)r0.statut=d.rs;render();send('updateRequest',{id:d.rq,statut:d.rs}).then(sync);return}
  if(d.rdel){REQ=REQ.filter(function(x){return x.id!==d.rdel});render();send('deleteRequest',{id:d.rdel}).then(sync);return}
  if(d.star!=null){var fs=FILMS[+d.star];togglePronto(fs);render();if(OV&&curId!=null)showCard(curId);else if(OV&&TVF!=null)tvRender();return}
- if(d.rescan){if(!ME){flash('Entre ton code famille pour demander une mise à jour');return}send('requestScan',{}).then(function(j){if(j&&j.ok){flash('🔄 Debrid-Link actualisé. WD et Whale : scan par l\'ACER dans 10 min s\'il est allumé, sinon dès son prochain démarrage.');setTimeout(function(){location.reload()},2500)}else flash('Mets à jour le script Google (Code.gs) pour activer ce bouton')});return}
+ if(d.rescan){if(!ME){flash('Entre ton code famille pour demander une mise à jour');return}send('requestScan',{}).then(function(j){if(!(j&&j.ok)){flash('Mets à jour le script Google (Code.gs) pour activer ce bouton');return}
+ if(window.HMDBTV&&window.HMDBTV.scanWd){flash('🔄 Debrid-Link actualisé. Scan du WD en cours depuis cet appareil… (1 à 2 min)');window.hmdbScanDone=function(id,ok,txt){
+  if(!ok){flash('Scan du WD impossible ('+txt+'). Whale et WD : l\'ACER s\'en chargera.');return}
+  var o;try{o=JSON.parse(txt)}catch(e){flash('Scan du WD : réponse illisible');return}
+  flash('WD lu ('+(o.z+o.s)+' fichiers), envoi…');
+  api('scan',{roots:['Z','S'],files:o.files}).then(function(r){if(r&&r.ok){flash('✅ Vidéothèque à jour : '+r.titres+' titres. Whale : au prochain passage de l\'ACER.');setTimeout(function(){location.reload()},2500)}else flash('Envoi refusé : '+(r&&r.error||'?'))},function(e){flash('Envoi impossible : '+(e&&e.message||e))});
+ };window.HMDBTV.scanWd('wd');return}
+ flash('🔄 Debrid-Link actualisé. WD et Whale : scan par l\'ACER dans 10 min s\'il est allumé, sinon dès son prochain démarrage.');setTimeout(function(){location.reload()},2500)});return}
  if(d.pbq!=null){pbOpen(+d.pbq);return}
  if(d.pbk){b.classList.toggle('on');return}
  if(d.pbsend!=null){pbSend(+d.pbsend);return}

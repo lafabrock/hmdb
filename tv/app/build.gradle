@@ -7,8 +7,8 @@ android {
         applicationId 'fr.lafabrock.hmdbtv'
         minSdk 21
         targetSdk 34
-        versionCode 6
-        versionName '1.5'
+        versionCode 7
+        versionName '1.6'
     }
     signingConfigs {
         release {
@@ -24,8 +24,17 @@ android {
             signingConfig signingConfigs.release
         }
     }
+    packaging {
+        resources { excludes += ['META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/versions/**', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/DEPENDENCIES'] }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+}
+
+dependencies {
+    // lecture du partage réseau du WD (SMB) pour le scan depuis la box
+    implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10'
+    implementation 'org.slf4j:slf4j-nop:1.7.36'
 }

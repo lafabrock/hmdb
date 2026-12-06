@@ -9,7 +9,13 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import java.util.ArrayList;
+import org.json.JSONArray;
 import org.json.JSONObject;
+import java.util.Properties;
+import jcifs.CIFSContext;
+import jcifs.config.PropertyConfiguration;
+import jcifs.context.BaseContext;
+import jcifs.smb.SmbFile;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -119,6 +125,18 @@ public class MainActivity extends Activity {
             } }).start();
         }
 
+        /** Scan du WD (partage Public, accès invité) : renvoie la liste des vidéos et sous-titres au site. */
+        @JavascriptInterface
+        public void scanWd(final String id) {
+            new Thread(new Runnable() { public void run() {
+                String out; boolean ok = false;
+                try { out = scanShare(); ok = true; }
+                catch (Throwable e) { out = e.getClass().getSimpleName() + ": " + e.getMessage(); }
+                final String js = "window.hmdbScanDone&&hmdbScanDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(out) + ")";
+                runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
+            } }).start();
+        }
+
         @JavascriptInterface
         public void voice() {
             runOnUiThread(new Runnable() { public void run() { startVoice(); } });
@@ -162,6 +180,47 @@ public class MainActivity extends Activity {
             return b.toString("UTF-8");
         }
         throw new Exception("trop de redirections");
+    }
+
+    private static final String NAS = "smb://192.168.1.125/Public/";
+    private static final java.util.regex.Pattern EXT = java.util.regex.Pattern.compile("(?i).*\\.(mkv|mp4|avi|m4v|srt|ass|ssa|sub|vtt)$");
+
+    private static String scanShare() throws Exception {
+        Properties p = new Properties();
+        p.setProperty("jcifs.smb.client.minVersion", "SMB1");
+        p.setProperty("jcifs.smb.client.maxVersion", "SMB311");
+        p.setProperty("jcifs.smb.client.responseTimeout", "30000");
+        p.setProperty("jcifs.smb.client.soTimeout", "35000");
+        CIFSContext base = new BaseContext(new PropertyConfiguration(p));
+        Exception last = null;
+        CIFSContext[] tries = { base.withGuestCrendentials(), base.withAnonymousCredentials() };
+        for (CIFSContext ctx : tries) {
+            try {
+                JSONArray files = new JSONArray();
+                int n1 = walk(new SmbFile(NAS + "Shared Videos/", ctx), "", "Z", files);
+                int n2 = walk(new SmbFile(NAS + "Shared S\u00e9ries/", ctx), "", "S", files);
+                JSONObject o = new JSONObject();
+                o.put("files", files); o.put("z", n1); o.put("s", n2);
+                return o.toString();
+            } catch (Exception e) { last = e; }
+        }
+        throw last;
+    }
+
+    private static int walk(SmbFile dir, String rel, String root, JSONArray out) throws Exception {
+        int n = 0;
+        SmbFile[] list = dir.listFiles();
+        for (SmbFile f : list) {
+            String name = f.getName();
+            if (name.startsWith(".")) continue;
+            if (f.isDirectory()) { n += walk(f, rel + name, root, out); continue; }
+            if (!EXT.matcher(name).matches()) continue;
+            long m = Math.max(f.lastModified(), f.createTime());
+            JSONObject o = new JSONObject();
+            o.put("r", root); o.put("p", rel + name); o.put("s", f.length()); o.put("m", m);
+            out.put(o); n++;
+        }
+        return n;
     }
 
     private void startVoice() {
