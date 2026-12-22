@@ -325,6 +325,7 @@ body.tv .tile .ty,body.tv .tile .tn{font-size:14px}
 body.tv .tile:focus{outline:4px solid #ffb300!important;outline-offset:2px;transform:scale(1.04)}
 body.tv .tile:focus .pz{outline:none;box-shadow:none}
 .chips .rndb{flex:none;white-space:nowrap}
+.rrow h3 .rrl{margin-left:10px;padding:3px 10px;font-size:12px;min-height:0;vertical-align:middle}
 @media (max-width:600px){.gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{padding:6px;gap:8px}.tile .pz{width:48px;height:72px;font-size:14px}.tile .tt{font-size:13px}.tile .ty{font-size:11.5px}.rscroll .tile{flex:0 0 200px}.hlogo small{display:none}}
 </style>
 </head>
@@ -334,7 +335,7 @@ body.tv .tile:focus .pz{outline:none;box-shadow:none}
  <div id="who" class="who"></div>
  <div class="tabs" id="tabs"></div>
  <input id="q" type="search" placeholder="Rechercher un titre, un réalisateur, une année, une saga…">
- <div class="chips"><button id="rnd" class="rndb">🎲 Film au hasard</button><button id="flt" class="rndb ghost" data-flt="1">⚙ Filtres</button><button id="vw" class="rndb">▦ Cartes</button><button id="rescan" class="rndb ghost" data-rescan="1" title="Actualise Debrid-Link et demande à l'ACER de rescanner le WD et Whale">🔄 Mettre à jour</button></div>
+ <div class="chips"><button id="flt" class="rndb ghost" data-flt="1">⚙ Filtres</button><button id="vw" class="rndb">▦ Cartes</button><button id="rescan" class="rndb ghost" data-rescan="1" title="Actualise Debrid-Link et demande à l'ACER de rescanner le WD et Whale">🔄 Mettre à jour</button></div>
  <div class="chips" id="cats"></div>
  <div class="chips" id="sagas"></div>
  <div class="chips" id="years"></div>
@@ -775,7 +776,6 @@ function chips(){
  $('sts').innerHTML=list.map(function(x){return chip(ui.st===x[0],'data-st',x[0],x[1]+' ('+c[x[0]]+')')}).join('');
  $('sorts').innerHTML=LIB()?'<label>Tri <select id="sortsel"><option value="new"'+(ui.sort==='new'?' selected':'')+'>Ajouts récents</option><option value="az"'+(ui.sort==='az'?' selected':'')+'>A → Z</option><option value="year"'+(ui.sort==='year'?' selected':'')+'>Année</option></select></label>':'';
  $('vw').textContent=ui.view==='gal'?'☰ Liste':'▦ Cartes';
- $('rnd').textContent=ui.tab==='ser'?'🎲 Série au hasard':'🎲 Film au hasard';
  var nf=(ui.cat?1:0)+(ui.yr?1:0)+(ui.st!=='all'?1:0)+(ui.age?1:0)+(LIB()&&ui.sort!=='new'?1:0);
  document.body.classList.toggle('nofilt',!ui.filt&&!nf);
  $('flt').textContent='⚙ Filtres'+(nf?' ('+nf+')':'')+(ui.filt?' ▴':' ▾');$('flt').classList.toggle('on',!!nf);
@@ -799,16 +799,26 @@ function card(f){
 }
 var SHOWN={};
 function shelf(t,list,min){list=list.filter(function(f){return !SHOWN[f.id]});if(list.length<(min||1))return'';list.forEach(function(f){SHOWN[f.id]=1});var sel=list.filter(function(f){return f.id===SEL})[0];return'<div class="rrow"><h3>'+t+'</h3><div class="rscroll">'+list.map(tile).join('')+'</div>'+(sel?'<div class="gdet">'+card(sel)+'</div>':'')+'</div>'}
+var RNDROW={};
+function rndRow(lib){
+ var k=ui.tab,ids=RNDROW[k];
+ if(!ids){var c=lib.filter(function(f){var x=st(f);return !SHOWN[f.id]&&x!=='vu'&&x!=='non'});
+  for(var i=c.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=c[i];c[i]=c[j];c[j]=t}
+  ids=RNDROW[k]=c.slice(0,12).map(function(f){return f.id})}
+ var by={};lib.forEach(function(f){by[f.id]=f});var list=ids.map(function(id){return by[id]}).filter(Boolean);
+ return shelf('🎲 '+(ui.tab==='ser'?'Séries':'Films')+' au hasard <button class="rndb ghost rrl" data-reroll="1" title="Tirer une autre sélection">↻ Relancer</button>',list,1);
+}
 function recentRow(){
  SHOWN={};
  if(!LIB()||ui.q)return'';
- if(ui.cat||ui.yr||ui.st!=='all')return'<div class="fnote">Un filtre est actif, les rangées « En cours », « Récemment ajoutés » et « Les mieux notés » sont masquées. <button class="rndb" data-rst="1">Retirer les filtres</button></div>';
+ if(ui.cat||ui.yr||ui.st!=='all')return'<div class="fnote">Un filtre est actif, les rangées « En cours », « Récemment ajoutés » et « Les mieux notés » et « Au hasard » sont masquées. <button class="rndb" data-rst="1">Retirer les filtres</button></div>';
  var lib=scope(),free=function(f){var x=st(f);return x!=='vu'&&x!=='non'};
  var H='';
  H+=shelf('▶ En cours de visionnage'+(PROF!=='famille'?' · '+esc(profOf(PROF)[1]):''),lib.filter(function(f){return st(f)==='encours'}).sort(function(a,b){return b.add-a.add}));
  H+=shelf('🆕 Récemment ajoutés',lib.filter(function(f){return f.add&&!SHOWN[f.id]}).sort(function(a,b){return b.add-a.add}).slice(0,12),4);
  var nb=function(f){var d=DET[pkey(f)];return d?(+d.im||d.vote||0):0};
  H+=shelf('⭐ Les mieux notés',lib.filter(function(f){return !SHOWN[f.id]&&st(f)!=='non'&&nb(f)>=7.5}).sort(function(a,b){return nb(b)-nb(a)}).slice(0,12),4);
+ H+=rndRow(lib);
  return H?H+'<h3 class="rall">'+(ui.tab==='ser'?'Les autres séries':ui.tab==='deb'?'Le reste de la seedbox':'Les autres films')+'</h3>':'';
 }
 function tile(f){
@@ -985,6 +995,7 @@ document.addEventListener('click',function(e){
  if(d.setpl){PLAYER=d.setpl;try{localStorage.setItem('films912-player',JSON.stringify(PLAYER))}catch(e){}if(OV&&TVF!=null)tvRender();else render();return}
  if(d.tab&&d.tab!==ui.tab&&(d.tab==='ser'||ui.tab==='ser')){ui.cat=''}
  if(d.tab){ui.tab=d.tab;ui.st='all';SEL=null;saveUi();render();window.scrollTo(0,0);if(d.tab==='req')sync();return}
+ if(d.reroll){delete RNDROW[ui.tab];render();return}
  if(b.id==='rnd'||d.rnd){if(ui.tab==='req'){ui.tab='lib';render()}pick();return}
  if(d.close){closeOV();return}
  if(d.debre){DEBERR='';DEB=null;loadDeb(true);render();return}
