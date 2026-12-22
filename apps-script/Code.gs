@@ -228,9 +228,24 @@ function doPost(e) {
     if (body.action === 'addRequest') {
       var titre = String(body.titre || '').slice(0, 200);
       if (!titre) return json_({ ok: false, error: 'titre' });
-      var id = Utilities.getUuid().slice(0, 8);
-      sheet_('Demandes').appendRow([id, titre, String(body.orig || '').slice(0, 200), String(body.annee || ''),
+      var tmdb = String(body.tmdb || ''), annee = String(body.annee || '');
+      var lock = LockService.getScriptLock();
+      lock.waitLock(10000);
+      try {
+        // Refuse une demande déjà présente (même TMDB, ou même titre + année), sauf si elle a été refusée
+        if (tmdb || annee) {
+          var ex = sheet_('Demandes').getDataRange().getValues();
+          for (var k = 1; k < ex.length; k++) {
+            if (String(ex[k][8]) === 'refuse') continue;
+            if ((tmdb && String(ex[k][4]) === tmdb) || (!tmdb && String(ex[k][1]) === titre && String(ex[k][3]) === annee))
+              return json_({ ok: false, error: 'doublon', par: String(ex[k][6]), statut: String(ex[k][8]) });
+          }
+        }
+        var id = Utilities.getUuid().slice(0, 8);
+        sheet_('Demandes').appendRow([id, titre, String(body.orig || '').slice(0, 200), String(body.annee || ''),
         String(body.tmdb || ''), String(body.affiche || ''), u.nom, today_(), 'demande', String(body.note || '').slice(0, 300)]);
+        SpreadsheetApp.flush();
+      } finally { lock.releaseLock(); }
       return json_({ ok: true, id: id });
     }
 

@@ -684,7 +684,7 @@ function sync(){
 function send(action,data){
  if(!API||!CODE)return Promise.resolve({ok:true,local:true});
  setSave('Enregistrement…');
- return api(action,data).then(function(j){if(!j.ok)flash(j.error==='droits'?'Action réservée à l\'admin':'Erreur : '+j.error);else setSave('');return j},function(){flash('Erreur réseau, réessaie');return{ok:false}});
+ return api(action,data).then(function(j){if(!j.ok&&j.error==='doublon')setSave('');else if(!j.ok)flash(j.error==='droits'?'Action réservée à l\'admin':'Erreur : '+j.error);else setSave('');return j},function(){flash('Erreur réseau, réessaie');return{ok:false}});
 }
 
 
@@ -951,10 +951,18 @@ function pbSend(id){
  send('addRequest',{titre:pbKey(f),orig:'',annee:'',tmdb:'',affiche:i&&i.p?i.p:'',note:note}).then(function(j){if(j&&j.ok){flash('Merci, problème signalé ✓');sync()}});
  closeOV();if(TV)tvOpen(id);
 }
+var REQ_PENDING={};
 function addReq(d){
  var dup=REQ.filter(function(r){return r.statut!=='refuse'&&(d.tmdb&&String(r.tmdb)===String(d.tmdb)||(r.titre===d.titre&&String(r.annee)===String(d.annee)))})[0];
  if(dup){flash('Déjà demandé par '+dup.par);return}
- send('addRequest',d).then(function(j){if(j.ok){flash('Demande envoyée ✓');closeOV();sync()}});
+ var key=d.tmdb?'t:'+d.tmdb:'n:'+d.titre+'|'+d.annee;
+ if(REQ_PENDING[key]){flash('Demande déjà en cours d\'envoi…');return}
+ REQ_PENDING[key]=1;
+ send('addRequest',d).then(function(j){
+  delete REQ_PENDING[key];
+  if(j&&j.ok){flash('Demande envoyée ✓');closeOV();sync()}
+  else if(j&&j.error==='doublon'){flash('Déjà demandé par '+j.par);closeOV();sync()}
+ },function(){delete REQ_PENDING[key]});
 }
 function copyText(t,btn){
  function ok(){btn.classList.add('ok');btn.textContent='✓ Copié';setTimeout(function(){btn.classList.remove('ok');btn.textContent='📋 Copier'},1400)}
