@@ -137,6 +137,13 @@ public class MainActivity extends Activity {
             } }).start();
         }
 
+        /** Numéro de version de l'appli installée (pour que le site signale une mise à jour). */
+        @JavascriptInterface
+        public int version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+            catch (Exception e) { return 0; }
+        }
+
         @JavascriptInterface
         public void voice() {
             runOnUiThread(new Runnable() { public void run() { startVoice(); } });
