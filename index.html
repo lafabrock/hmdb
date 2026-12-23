@@ -701,7 +701,7 @@ function debTitle(name){
 }
 function applyDeb(){
  if(!DEB)return;
- FILMS.forEach(function(f){delete f.deb});
+ FILMS.forEach(function(f){delete f.deb;delete f.dadd});
  FILMS=FILMS.filter(function(f){return !f.debOnly});FILMS.forEach(function(f,i){f.id=i});
  var idx={};FILMS.forEach(function(f){if(!f.nas&&!f.livre)return;[nk(f.fr),nk(f.or||'')].forEach(function(k){if(k)(idx[k]=idx[k]||[]).push(f)})});
  var tor={};DEB.forEach(function(x){(tor[x.tid]=tor[x.tid]||{name:x.t,c:x.c,files:[]}).files.push(x)});
@@ -709,8 +709,8 @@ function applyDeb(){
   var T=tor[id],pt=debTitle(T.name),ser=T.files.length>2||/\bS\d{1,2}(E\d+)?\b|saison|season|int[ée]grale/i.test(T.name);
   T.files.sort(function(a,b){return a.n.localeCompare(b.n,'fr',{numeric:true})});
   var hit=(idx[nk(pt.t)]||[]).filter(function(f){return !pt.y||!f.y||Math.abs(f.y-pt.y)<=1})[0];
-  if(hit){hit.deb=(hit.deb||[]).concat(T.files);return}
-  var f={fr:pt.t,or:pt.t,y:pt.y,d:'',age:0,cat:ser?'Séries':'',saga:'',nas:false,loc:'',add:T.c||0,livre:false,deb:T.files,debOnly:true,id:FILMS.length};
+  if(hit){hit.deb=(hit.deb||[]).concat(T.files);hit.dadd=Math.max(hit.dadd||0,T.c||0);return}
+  var f={fr:pt.t,or:pt.t,y:pt.y,d:'',age:0,cat:ser?'Séries':'',saga:'',nas:false,loc:'',add:T.c||0,dadd:T.c||0,livre:false,deb:T.files,debOnly:true,id:FILMS.length};
   FILMS.push(f);idx[nk(pt.t)]=[f];
  });
 }
@@ -740,6 +740,7 @@ function debArea(f,tv){
 function urlM3u(url,t){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['#EXTM3U\r\n#EXTINF:-1,'+(t||'HMDB')+'\r\n'+url+'\r\n'],{type:'audio/x-mpegurl'}));a.download=(t||'film').replace(/[\\\/:*?"<>|]+/g,' ')+'.m3u';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);flash('Ouvre le fichier .m3u avec VLC')}
 
 /* ---------- Rendu ---------- */
+function AD(f){return ui.tab==='deb'&&f.dadd?f.dadd:f.add}
 function LIB(){return ui.tab==='lib'||ui.tab==='ser'||ui.tab==='deb'}
 function scope(){return FILMS.filter(function(f){return ui.tab==='deb'?!!f.deb:ui.tab==='livre'?f.livre:ui.tab==='ser'?f.nas&&f.cat==='Séries':ui.tab==='lib'?f.nas&&f.cat!=='Séries':f.nas})}
 function who(){
@@ -814,8 +815,8 @@ function recentRow(){
  if(ui.cat||ui.yr||ui.st!=='all')return'<div class="fnote">Un filtre est actif, les rangées « En cours », « Récemment ajoutés » et « Les mieux notés » et « Au hasard » sont masquées. <button class="rndb" data-rst="1">Retirer les filtres</button></div>';
  var lib=scope(),free=function(f){var x=st(f);return x!=='vu'&&x!=='non'};
  var H='';
- H+=shelf('▶ En cours de visionnage'+(PROF!=='famille'?' · '+esc(profOf(PROF)[1]):''),lib.filter(function(f){return st(f)==='encours'}).sort(function(a,b){return b.add-a.add}));
- H+=shelf('🆕 Récemment ajoutés',lib.filter(function(f){return f.add&&!SHOWN[f.id]}).sort(function(a,b){return b.add-a.add}).slice(0,12),4);
+ H+=shelf('▶ En cours de visionnage'+(PROF!=='famille'?' · '+esc(profOf(PROF)[1]):''),lib.filter(function(f){return st(f)==='encours'}).sort(function(a,b){return AD(b)-AD(a)}));
+ H+=shelf('🆕 Récemment ajoutés',lib.filter(function(f){return AD(f)&&!SHOWN[f.id]}).sort(function(a,b){return AD(b)-AD(a)}).slice(0,12),4);
  var nb=function(f){var d=DET[pkey(f)];return d?(+d.im||d.vote||0):0};
  H+=shelf('⭐ Les mieux notés',lib.filter(function(f){return !SHOWN[f.id]&&st(f)!=='non'&&nb(f)>=7.5}).sort(function(a,b){return nb(b)-nb(a)}).slice(0,12),4);
  H+=rndRow(lib);
@@ -823,7 +824,7 @@ function recentRow(){
 }
 function tile(f){
  var s=st(f),c=color(f),T=title(f),Y=year(f),d=DET[pkey(f)];
- var bd=ME&&ME.role==='admin'&&pbFor(f)?'<span class="bdg pbb">⚠️</span>':isPronto(f)&&s!=='vu'?'<span class="bdg star">⭐ Pronto</span>':s?'<span class="bdg '+s+'">'+({vu:'✓ Vu',avoir:'À voir',non:'✗',encours:'▶ En cours'})[s]+'</span>':(f.nas&&f.add&&Date.now()/1000-f.add<7*86400?'<span class="bdg new">Nouveau</span>':'');
+ var bd=ME&&ME.role==='admin'&&pbFor(f)?'<span class="bdg pbb">⚠️</span>':isPronto(f)&&s!=='vu'?'<span class="bdg star">⭐ Pronto</span>':s?'<span class="bdg '+s+'">'+({vu:'✓ Vu',avoir:'À voir',non:'✗',encours:'▶ En cours'})[s]+'</span>':((f.nas||ui.tab==='deb')&&AD(f)&&Date.now()/1000-AD(f)<7*86400?'<span class="bdg new">Nouveau</span>':'');
  var dir=f.d||(d&&d.dir&&d.dir.length?d.dir.join(', '):'');
  var ico=[ui.tab==='livre'&&f.nas?(f.loc==='W'?'💾':'📀'):'',LIB()&&f.loc==='W'?'💾':'',LIB()&&f.livre?'📚':'',f.deb&&ui.tab!=='deb'?'☁️':''].filter(Boolean).join(' ');
  return '<button class="tile'+(SEL===f.id?' sel':'')+(s?' s-'+s:'')+'" data-tile="'+f.id+'"><div class="pz" data-pk="'+f.id+'" style="background:linear-gradient(150deg,'+c+','+c+'99)">'+esc(initials(T))+'</div>'+
@@ -894,7 +895,7 @@ function render(){
  if(LIB()){
   if(ui.sort==='az')rows.sort(function(a,b){return norm(title(a)).localeCompare(norm(title(b)),'fr')});
   else if(ui.sort==='year')rows.sort(function(a,b){return(year(b)||0)-(year(a)||0)});
-  else rows.sort(function(a,b){return b.add-a.add});
+  else rows.sort(function(a,b){return AD(b)-AD(a)});
  }
  VIS=rows;
  $('count').textContent=rows.length+' titre'+(rows.length>1?'s':'');
