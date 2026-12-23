@@ -579,7 +579,7 @@ function tvRender(first){
  btns+=debArea(f,true);
  if(d&&d.yt)btns+='<button class="tvbtn" data-fk="yt" data-yt="'+esc(d.yt)+'">🎞 Bande-annonce</button>';
  if(TVRND)btns+='<button class="tvbtn" data-fk="rnd" data-rnd="1">🎲 Un autre</button>';
- btns+='<button class="tvbtn'+(isPronto(f)?' on':'')+'" data-fk="star" data-star="'+f.id+'">'+(isPronto(f)?'⭐ Pronto ✓':'⭐ Pronto')+'</button><button class="tvbtn" data-fk="fix" data-fixq="'+f.id+'">🔍 Mauvaise fiche ?</button>'+(f.nas?'<button class="tvbtn" data-fk="pb" data-pbq="'+f.id+'">⚠️ Problème</button>':'');
+ btns+='<button class="tvbtn'+(isPronto(f)?' on':'')+'" data-fk="star" data-star="'+f.id+'">'+(isPronto(f)?'⭐ Pronto ✓':'⭐ Pronto')+'</button><button class="tvbtn" data-fk="fix" data-fixq="'+f.id+'">🔍 Mauvaise fiche ?</button>'+(f.nas||f.deb?'<button class="tvbtn" data-fk="pb" data-pbq="'+f.id+'">⚠️ Problème</button>':'');
  if(pbFor(f))btns+='<span class="pbflag">⚠️ Signalé : '+esc(pbFor(f).note)+'</span>';
  btns+='<span class="tvsep"></span>'+STS.map(function(x){return'<button class="tvbtn st2'+(s===x[0]?' on s-'+x[0]:'')+'" data-fk="s'+x[0]+'" data-id="'+f.id+'" data-s="'+x[0]+'">'+x[1]+'</button>'}).join('');
  var eps='';
@@ -727,7 +727,14 @@ function debName(x){var n=x.n.replace(/\.[a-z0-9]{2,4}$/i,'');var e=n.match(/S(\
 function debArea(f,tv){
  if(!f.deb||!f.deb.length)return'';
  var cls=tv?'tvbtn play':'playb',L=f.deb.slice(0,60);
- var b=function(x,lab,k){return'<button class="'+cls+(k==='nova'?' nova':'')+'" data-play="'+esc(x.u)+'" data-fid="'+f.id+'" data-pl="'+(k||PLAYER)+'" data-ptitle="'+esc(title(f)+(L.length>1?' '+debName(x):''))+'">'+lab+'</button>'};
+ var film=!L.some(function(x){return/S\d{1,2}E\d{1,3}/i.test(x.n)});
+ if(film&&L.length>1){L=L.slice().sort(function(a,c){return(c.c||0)-(a.c||0)||(c.s||0)-(a.s||0)});
+  if(tv){var ks0=Object.keys(PLAYERS).sort(function(a,c){return(c===PLAYER)-(a===PLAYER)});
+   return L.map(function(x,n){var q=(x.n.match(/2160p|1080p|720p|MULTI|VFF|VFQ|TRUEFRENCH|FRENCH|VOSTFR/gi)||[]).map(function(s){return s.toUpperCase()}).filter(function(s,k,A){return A.indexOf(s)===k}).join(' ');
+    var lab=(n?'Version '+(n+1):'Version la plus récente')+' · '+(x.s/1073741824).toFixed(1)+' Go'+(q?' · '+q:'');
+    return'<span class="tvlab">☁️ '+esc(lab)+'</span>'+ks0.map(function(k){return'<button class="tvbtn play'+(k==='nova'?' nova':'')+'" data-fk="deb'+n+k+'" data-play="'+esc(x.u)+'" data-fid="'+f.id+'" data-pl="'+k+'" data-ptitle="'+esc(title(f))+'">▶ '+PLAYERS[k][0]+'</button>'}).join('')}).join('')}
+ }
+ var b=function(x,lab,k){return'<button class="'+cls+(k==='nova'?' nova':'')+'" data-fk="deb'+L.indexOf(x)+(k||'')+'" data-play="'+esc(x.u)+'" data-fid="'+f.id+'" data-pl="'+(k||PLAYER)+'" data-ptitle="'+esc(title(f)+(L.length>1?' '+debName(x):''))+'">'+lab+'</button>'};
  var and=!!window.HMDBTV||/Android/i.test(navigator.userAgent);
  if(PCPLAY&&!tv){var pcb=function(x,lab){return'<button class="playb" data-pcplay="hmdbplay:///U/'+encodeURIComponent(x.u)+'" data-fid="'+f.id+'" data-ptitle="'+esc(title(f))+'">'+lab+'</button>'};
   var m3=function(x){return'<button class="lnk" data-play="'+esc(x.u)+'" data-fid="'+f.id+'" data-pl="vlc" data-ptitle="'+esc(title(f))+'">📄 Fichier .m3u pour VLC</button>'};
