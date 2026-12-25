@@ -343,7 +343,7 @@ body.tv .tile:focus .pz{outline:none;box-shadow:none}
 .sgrp{grid-column:1/-1}.sgrp h3{margin:0 0 8px;font-size:16px}.sgrp .gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .tile.grp .pz{box-shadow:4px -4px 0 -1px var(--line),8px -8px 0 -2px var(--card)}.bdg.saga{background:#5e35b1;color:#fff}
 .tile.miss{cursor:default}.tile.miss .askm{margin-top:4px;font:inherit;font-size:12px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:3px 9px;cursor:pointer}
-.lgrp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}.lgrp .lnk{border:0;border-radius:0;border-left:1px solid var(--line)}.lgrp .lgl{display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--mute);background:var(--card)}.xtra .tvlang{margin:4px 0 6px}.xtra .tvlang span{border-color:var(--line);color:var(--ink)}.tvlang .unk{opacity:.6;font-style:italic}</style>
+.lgrp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}.lgrp .lnk{border:0;border-radius:0;border-left:1px solid var(--line)}.lgrp .lgl{display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--mute);background:var(--card)}.xtra .tvlang{margin:4px 0 6px}.xtra .tvlang span{border-color:var(--line);color:var(--ink)}.tvlang .unk{opacity:.6;font-style:italic}#side .tab.sub{padding-left:26px;font-size:14px}@media (max-width:799px){.tab.sub{padding-left:8px}}</style>
 </head>
 <body>
 <div class="topbar"><h1 class="hlogo"><img src="logo.png" alt="" width="34" height="34">HMDB <small>L'Hirondelle Movie Data Base</small></h1><div id="who" class="who"></div></div>
@@ -838,7 +838,12 @@ function chips(){
  var nSer=FILMS.filter(function(f){return f.nas&&f.cat==='Séries'}).length,nNas=FILMS.filter(function(f){return f.nas}).length-nSer,nLiv=FILMS.filter(function(f){return f.livre}).length;
  var nDeb=FILMS.filter(function(f){return f.deb}).length;
  var TABS=[['lib','🎬 Films',nNas],['ser','📺 Séries',nSer]].concat(nDeb||(API&&CODE)?[['deb','☁️ Debrid-Link',nDeb]]:[]).concat([['livre','📚 9-12 ans',nLiv],['req','🙋 Demandes',open]]);if(ME&&ME.role==='admin')TABS.push(['dup','🧹 Doublons',0]);
- $('tabs').innerHTML=TABS.map(function(t){return'<button class="tab'+(ui.tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+(t[2]?' <span>'+t[2]+'</span>':'')+'</button>'}).join('');
+ var SC=[['saga:','📚 Sagas'],['Animation','🧸 Animation']],scOn=ui.tab==='lib'&&SC.some(function(x){return ui.cat===x[0]});
+ var nSag={},nAnim=0;FILMS.forEach(function(f){if(f.nas&&f.cat!=='Séries'){if(f.saga)nSag[f.saga]=1;if(f.cat==='Animation')nAnim++}});
+ var scN={'saga:':Object.keys(nSag).length,'Animation':nAnim};
+ $('tabs').innerHTML=TABS.map(function(t){var h='<button class="tab'+(ui.tab===t[0]&&!(t[0]==='lib'&&scOn)?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+(t[2]?' <span>'+t[2]+'</span>':'')+'</button>';
+  if(t[0]==='lib')h+=SC.map(function(x){return'<button class="tab sub'+(ui.tab==='lib'&&ui.cat===x[0]?' on':'')+'" data-scat="'+esc(x[0])+'">'+x[1]+(scN[x[0]]?' <span>'+scN[x[0]]+'</span>':'')+'</button>'}).join('');
+  return h}).join('');
  var sc=scope();
  $('ages').innerHTML=ui.tab==='livre'?[0,9,10,11,12].map(function(x){return chip(ui.age===x,'data-age',x,x?x+' ans':'Tous âges')}).join(''):'';
  if(ui.tab==='ser'){
@@ -860,7 +865,7 @@ function chips(){
  $('sts').innerHTML=list.map(function(x){return chip(ui.st===x[0],'data-st',x[0],x[1]+' ('+c[x[0]]+')')}).join('');
  $('sorts').innerHTML=LIB()?'<label>Tri <select id="sortsel"><option value="new"'+(ui.sort==='new'?' selected':'')+'>Ajouts récents</option><option value="az"'+(ui.sort==='az'?' selected':'')+'>A → Z</option><option value="year"'+(ui.sort==='year'?' selected':'')+'>Année</option></select></label>':'';
  $('vw').textContent=ui.view==='gal'?'☰ Liste':'▦ Cartes';
- var nf=(ui.cat?1:0)+(ui.yr?1:0)+(ui.st!=='all'?1:0)+(ui.age?1:0)+(LIB()&&ui.sort!=='new'?1:0);
+ var nf=(ui.cat&&!(ui.tab==='lib'&&(ui.cat==='saga:'||ui.cat==='Animation'))?1:0)+(ui.yr?1:0)+(ui.st!=='all'?1:0)+(ui.age?1:0)+(LIB()&&ui.sort!=='new'?1:0);
  document.body.classList.toggle('nofilt',!ui.filt&&!nf);
  $('flt').textContent='⚙ Filtres'+(nf?' ('+nf+')':'')+(ui.filt?' ▴':' ▾');$('flt').classList.toggle('on',!!nf);
 }
@@ -897,6 +902,7 @@ function rndRow(lib){
 function recentRow(){
  SHOWN={};
  if(!LIB()||ui.q)return'';
+ var scut=ui.tab==='lib'&&(ui.cat==='saga:'||ui.cat==='Animation');if(scut&&!ui.yr&&ui.st==='all')return'';
  if(ui.cat||ui.yr||ui.st!=='all')return'<div class="fnote">Un filtre est actif, les rangées « En cours », « Récemment ajoutés », « Sorties récentes », « Les mieux notés » et « Au hasard » sont masquées. <button class="rndb" data-rst="1">Retirer les filtres</button></div>';
  var lib=scope(),free=function(f){var x=st(f);return x!=='vu'&&x!=='non'};
  var H='';
@@ -1081,7 +1087,7 @@ document.addEventListener('click',function(e){
  if(d.sea){TVS=d.sea;tvRender();var e0=OV&&OV.querySelector('.tvep');if(e0){e0.focus();try{e0.scrollIntoView({block:'nearest'})}catch(x){}}return}
  if(d.setpl){PLAYER=d.setpl;try{localStorage.setItem('films912-player',JSON.stringify(PLAYER))}catch(e){}if(OV&&TVF!=null)tvRender();else render();return}
  if(d.tab&&d.tab!==ui.tab&&(d.tab==='ser'||ui.tab==='ser')){ui.cat=''}
- if(d.tab){ui.tab=d.tab;ui.st='all';SEL=null;saveUi();render();window.scrollTo(0,0);if(d.tab==='req')sync();return}
+ if(d.tab){if(d.tab==='lib'&&(ui.cat==='saga:'||ui.cat==='Animation'))ui.cat='';ui.tab=d.tab;ui.st='all';SEL=null;saveUi();render();window.scrollTo(0,0);if(d.tab==='req')sync();return}
  if(d.reroll){delete RNDROW[ui.tab];render();return}
  if(b.id==='rnd'||d.rnd){if(ui.tab==='req'){ui.tab='lib';render()}pick();return}
  if(d.close){closeOV();return}
@@ -1090,6 +1096,7 @@ document.addEventListener('click',function(e){
  if(d.flt){ui.filt=!ui.filt;saveUi();render();if(ui.filt&&TV){var c0=document.querySelector('#cats .chip,#sts .chip');if(c0)c0.focus()}return}
  if(b.id==='vw'){ui.view=ui.view==='gal'?'list':'gal';saveUi();render();return}
  if(d.logout){CODE='';ME=null;PATHS=null;try{localStorage.removeItem('films912-paths')}catch(e){}lsSet('code','');lsSet('me',null);render();return}
+ if(d.scat!=null){ui.tab='lib';ui.cat=d.scat;ui.st='all';ui.yr='';ui.q='';var qq=$('q');if(qq)qq.value='';SEL=null;GSEL=null;saveUi();render();window.scrollTo(0,0);return}
  if(d.grp!=null){GSEL=GSEL===d.grp?null:d.grp;SEL=null;OPEN=GSEL!=null;render();if(GSEL)loadMiss(GSEL);return}
  if(d.askm){var mx=MISSBY[d.askm];if(mx)addReq({titre:mx.t,orig:mx.o,annee:mx.y,tmdb:String(mx.id),affiche:mx.p});return}
  if(d.tile!=null&&TV){tvOpen(+d.tile);return}
@@ -1218,7 +1225,7 @@ if(TV){
  };
  var _render=render;render=function(){
   var a=document.activeElement,ds=a&&a.dataset||{},key=null;
-  ['tile','grp','cat','yr','st','tab','s','setpl'].forEach(function(n){if(key==null&&ds[n]!=null)key=[n,ds[n],ds.id]});
+  ['tile','grp','scat','cat','yr','st','tab','s','setpl'].forEach(function(n){if(key==null&&ds[n]!=null)key=[n,ds[n],ds.id]});
   var wasTile=ds.tile!=null;
   _render();
   if(wasTile&&SEL!=null){var pb=document.querySelector('.gdet .playb,.gdet summary');if(pb){pb.focus();return}}
