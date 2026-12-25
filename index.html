@@ -443,7 +443,7 @@ function enc(s){return encodeURIComponent(s)}
 function norm(s){return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
 function $(id){return document.getElementById(id)}
 
-var ui=lsGet('ui2',null)||{tab:'lib',age:0,st:'all',q:'',view:'gal',cat:'',sort:'new',yr:''};if(ui.yr==null)ui.yr='';
+var ui=lsGet('ui2',null)||{pst:true,tab:'lib',age:0,st:'all',q:'',view:'gal',cat:'',sort:'new',yr:''};if(ui.yr==null)ui.yr='';if(ui.pst===undefined){ui.pst=true;ui.view='gal'}
 var STATE=lsGet('state2',null);
 if(!STATE){STATE={};var old=lsGet('state',{});Object.keys(old).forEach(function(k){if(FILMS[k]&&old[k])STATE[pkey(FILMS[k])]=old[k]})}
 var REQ=lsGet('req',[]),CODE=lsGet('code',''),ME=lsGet('me',null);
@@ -697,10 +697,11 @@ function findInfo(f){
  if(f.cat==='Séries'){var q=ALIAS[f.fr]||f.fr.replace(/\s*\(.*\)\s*$/,'');var tt=[[q,f.y],[q,0]];var nx=function(i){if(i>=tt.length)return Promise.resolve('');return tmdbTv(tt[i][0],tt[i][1]).then(function(r){r=r.filter(function(x){return x.poster_path});return r.length?{p:r[0].poster_path,t:r[0].title,id:r[0].id,tv:1,al:ALIAS[f.fr]?1:0,y:+(r[0].release_date||'').slice(0,4)||0}:nx(i+1)})};return nx(0)}
  var tries=f.y?[[f.or,f.y],[f.fr,f.y],[f.or,f.y-1],[f.or,f.y+1],[f.or,0]]:[[f.fr,0]];
  var short=f.fr.replace(/\s+\d+$/,'').split(/\s+-\s+/)[0];if(!f.y&&short!==f.fr)tries.push([short,0]);
- function next(i){if(i>=tries.length)return Promise.resolve('');return tmdb(tries[i][0],tries[i][1]).then(function(r){r=r.filter(function(x){return x.poster_path});return r.length?{p:r[0].poster_path,t:r[0].title,id:r[0].id,y:+(r[0].release_date||'').slice(0,4)||0}:next(i+1)})}
+ function next(i){if(i>=tries.length)return Promise.resolve('');return tmdb(tries[i][0],tries[i][1]).then(function(r){r=r.filter(function(x){var yy=+(x.release_date||'').slice(0,4)||0;return x.poster_path&&(!f.y||!yy||Math.abs(yy-f.y)<=1)});return r.length?{p:r[0].poster_path,t:r[0].title,id:r[0].id,y:+(r[0].release_date||'').slice(0,4)||0}:next(i+1)})}
  return next(0);
 }
-function pump(){while(RUN<4&&Q.length){var f=Q.shift(),k=pkey(f);if(k in INFO){paint(f);continue}RUN++;(function(f,k){findInfo(f).then(function(v){INFO[k]=v;saveInfo();paint(f)},function(){}).then(function(){RUN--;pump()})})(f,k)}}
+function badInfo(f,i){return i&&typeof i==='object'&&!i.fix&&!i.tv&&f.y&&i.y&&Math.abs(i.y-f.y)>1&&f.cat!=='Séries'}
+function pump(){while(RUN<4&&Q.length){var f=Q.shift(),k=pkey(f);if(k in INFO&&badInfo(f,INFO[k]))delete INFO[k];if(k in INFO){paint(f);continue}RUN++;(function(f,k){findInfo(f).then(function(v){INFO[k]=v;saveInfo();paint(f)},function(){}).then(function(){RUN--;pump()})})(f,k)}}
 function paint(f){
  var i=info(f);if(!i)return;
  document.querySelectorAll('[data-pk="'+f.id+'"]').forEach(function(el){applyP(el,i.p)});
@@ -859,8 +860,9 @@ function AD(f){return ui.tab==='deb'&&f.dadd?f.dadd:f.add}
 function LIB(){return ui.tab==='lib'||ui.tab==='ser'||ui.tab==='deb'}
 /* Même film en deux fichiers aux noms différents (ex. VO anglaise + VF) : une seule fiche, les deux versions jouables */
 function mergeDups(){
- var by={};FILMS.forEach(function(f){if(!f.nas||f.dupOf!=null||f.cat==='Séries')return;var i=info(f);if(!i||!i.id||i.tv)return;var k=i.id;
+ var by={};FILMS.forEach(function(f){if(!f.nas||f.dupOf!=null||f.cat==='Séries')return;var i=info(f);if(!i||!i.id||i.tv||badInfo(f,i))return;var k=i.id;
   var h=by[k];if(!h){by[k]=f;return}
+  if(h.y&&f.y&&Math.abs(h.y-f.y)>1)return;
   if(h===f)return;var keep=(f.tags||'').length>(h.tags||'').length?f:h,drop=keep===f?h:f;
   keep.lk=(keep.lk||[]).concat((drop.lk||[]).filter(function(x){return(keep.lk||[]).indexOf(x)<0}));
   var tg={};((keep.tags||'')+' '+(drop.tags||'')).split(' ').forEach(function(x){if(x)tg[x]=1});keep.tags=Object.keys(tg).join(' ');
