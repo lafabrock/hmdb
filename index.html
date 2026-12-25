@@ -850,7 +850,7 @@ function galHtml(rows){
  var by={};list.forEach(function(f){var s=sagaOf(f);if(s)(by[s]=by[s]||[]).push(f)});
  var done={},out='';
  list.forEach(function(f){var s=sagaOf(f);
-  if(s&&by[s].length>1){if(done[s])return;done[s]=1;out+=grpTile(s,by[s])+(GSEL===s?grpPanel(s,by[s]):'');return}
+  if(s&&(by[s].length>1||ui.cat==='saga:')){if(done[s])return;done[s]=1;out+=grpTile(s,by[s])+(GSEL===s?grpPanel(s,by[s]):'');return}
   out+=SEL===f.id?tile(f)+'<div class="gdet">'+card(f)+'</div>':tile(f)});
  return out;
 }
