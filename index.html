@@ -826,7 +826,7 @@ function urlM3u(url,t){var a=document.createElement('a');a.href=URL.createObject
 
 
 /* ---------- Sagas regroupées en une carte ---------- */
-var CYCLES=['Jim Carrey','Hitchcock','Paul Newman','Tarantino','Bruce Lee','Cinéma japonais','Michel Gondry','Monty Python','Van Damme','Kevin Costner','Louis de Funès','Jack Black','Scorsese','Christopher Nolan'];
+var CYCLES=['Gad Elmaleh','Paul Thomas Anderson','Daft Punk','Jim Carrey','Hitchcock','Paul Newman','Tarantino','Bruce Lee','Cinéma japonais','Michel Gondry','Monty Python','Van Damme','Kevin Costner','Louis de Funès','Jack Black','Scorsese','Christopher Nolan'];
 var GSEL=null,MISS={},MISSBY={};
 function sagaOf(f){return f.saga&&f.nas&&f.cat!=='Séries'&&(ui.cat==='saga:'||CYCLES.indexOf(f.saga)<0)?f.saga:''}
 function grouping(){return ui.tab==='lib'&&ui.view==='gal'&&!ui.q&&ui.cat!=='new:'&&(ui.cat==='saga:'||ui.cat.indexOf('saga:')!==0)}

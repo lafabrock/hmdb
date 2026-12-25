@@ -244,7 +244,10 @@ function hmdbBuildLibrary(files, corr) {
     if (!fx) return;
     t = fx[0]; y = fx[1];
     if (fx[2] && fx[2][2]) cat = fx[2][2];
-    if (fx[2] && fx[2].length > 3) saga = fx[2][3];
+    if (fx[2] && fx[2][3]) saga = fx[2][3];
+    // Saga choisie dans l'onglet Corrections pour le titre final (même si le titre a été renommé avant)
+    var c2 = corr[hmdbNorm(t) + '|' + (y || '')] || corr[hmdbNorm(t)];
+    if (c2 && c2[0] !== null && c2[3]) saga = c2[3];
     if (/^Kill Bill/i.test(t)) saga = 'Tarantino';
     if (!saga && /hobbit|seigneur des anneaux|lord of the rings/i.test(t)) saga = 'Tolkien';
     if (top === 'Musique' || /^(BBC|The Blue Planet)/i.test(folderName(parts))) cat = 'Documentaires';
