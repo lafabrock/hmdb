@@ -359,7 +359,18 @@ body.posters .rscroll{gap:16px}
 body.posters .tile.grp .pz{box-shadow:6px -6px 0 -2px var(--line),12px -12px 0 -4px var(--card),0 6px 18px rgba(0,0,0,.45)}
 body.posters .tile.miss .askm{align-self:flex-start}
 @media (max-width:600px){body.posters .gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}body.posters .rscroll .tile{flex:0 0 140px}}
-</style>
+
+body.tv.posters .gal{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 12px}
+body.tv.posters .rscroll .tile{flex:0 0 96px}
+body.tv.posters .rscroll{gap:12px}
+body.tv.posters .tile{gap:5px}
+body.tv.posters .tile .pz{border-radius:9px;font-size:20px}
+body.tv.posters .tile .tt{font-size:13px;-webkit-line-clamp:1}
+body.tv.posters .tile .ty{font-size:11.5px}
+body.tv.posters .tile .tb{top:5px;left:5px;right:5px}
+body.tv.posters .tile .tb .bdg,body.tv.posters .tile .tb span{font-size:10px}
+body.tv.posters .tile:focus{transform:scale(1.08)}
+@media (min-width:800px){body.tv{padding-left:170px}body.tv #side{width:170px}body.tv #side .tab.sub{padding-left:14px;font-size:13.5px;white-space:nowrap}body.tv #side .tab{white-space:nowrap}}body.tv.posters .rrow h3{margin-bottom:4px}</style>
 </head>
 <body>
 <div class="topbar"><h1 class="hlogo"><img src="logo.png" alt="" width="34" height="34">HMDB <small>L'Hirondelle Movie Data Base</small></h1><div id="who" class="who"></div></div>
