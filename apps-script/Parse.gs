@@ -117,6 +117,20 @@ function hmdbClean(base) {
   return [head, y];
 }
 
+/* Langues lues dans le fichier lui-même (ffprobe, scan de l'ACER) :
+ * a = pistes audio (ex. "fre,eng"), t = sous-titres intégrés. Plus fiable que le nom du fichier. */
+function hmdbTrackTags(a, t) {
+  var L = function (x) { return String(x || '').toLowerCase().split(/[,;\s]+/).filter(Boolean); };
+  var au = L(a), su = L(t), FR = /^(fr|fre|fra|fre-ca|fr-ca|french)$/;
+  var fr = au.some(function (x) { return FR.test(x); }), other = au.some(function (x) { return !FR.test(x) && x !== 'und' && x !== 'zxx'; });
+  var stfr = su.some(function (x) { return FR.test(x); }), tg = [];
+  if (fr && other) tg.push('MULTI');
+  if (fr) tg.push('VF');
+  if (!fr && au.length && !au.every(function (x) { return x === 'und'; })) tg.push(stfr ? 'VOSTFR' : 'VO');
+  if (stfr) tg.push('ST');
+  return tg.length ? tg : hmdbTags('');
+}
+
 function hmdbTags(base) {
   var b = base.replace(/[._\-\[\]()]+/g, ' '), t = [];
   if (/(^|\s)multi(\s|$)/i.test(b)) t.push('MULTI');
@@ -197,7 +211,7 @@ function hmdbBuildLibrary(files, corr) {
     if (!o) return;
     var onW = f.r === 'W' || f.r === 'T';
     o.sz[onW ? 'W' : 'Z'] += f.s || 0;
-    hmdbTags(f.p.split('/').pop()).forEach(function (x) { o.tags[x] = 1; });
+    (f.a != null && f.a !== '' ? hmdbTrackTags(f.a, f.t) : hmdbTags(f.p.split('/').pop())).forEach(function (x) { o.tags[x] = 1; });
     var sub = subFor(f);
     if (sub) o.tags.ST = 1;
     if (!onW) o.nz++;

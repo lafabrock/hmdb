@@ -180,20 +180,24 @@ function doPost(e) {
       var roots = Array.isArray(body.roots) ? body.roots.map(String) : null;
       if (!admin && !(roots && roots.every(function (r) { return r === 'Z' || r === 'S'; }))) return json_({ ok: false, error: 'droits' });
       var files = body.files || [];
-      var fsh = sheetOrCreate_('Fichiers', ['Racine', 'Chemin', 'Taille', 'Date']);
+      var fsh = sheetOrCreate_('Fichiers', ['Racine', 'Chemin', 'Taille', 'Date', 'Audio', 'Sous-titres']);
+      if (fsh.getMaxColumns() < 6) fsh.insertColumnsAfter(fsh.getMaxColumns(), 6 - fsh.getMaxColumns());
       if (roots) {
         if (fsh.getLastRow() < 2) return json_({ ok: false, error: 'Fais d\'abord un scan complet depuis l\'ACER' });
-        fsh.getRange(2, 1, fsh.getLastRow() - 1, 4).getValues().forEach(function (r) {
-          if (roots.indexOf(String(r[0])) < 0) files.push({ r: String(r[0]), p: String(r[1]), s: +r[2] || 0, m: +r[3] || 0 });
+        fsh.getRange(2, 1, fsh.getLastRow() - 1, 6).getValues().forEach(function (r) {
+          if (roots.indexOf(String(r[0])) < 0) files.push({ r: String(r[0]), p: String(r[1]), s: +r[2] || 0, m: +r[3] || 0, a: String(r[4] || ''), t: String(r[5] || '') });
         });
       }
       // Date d'arrivée : un fichier apparu sur le WD depuis le dernier scan compte comme ajouté maintenant,
       // même si sa date d'origine est ancienne (film déplacé de Whale, copie qui garde la date).
       var prevM = {}, nPrev = 0;
-      if (fsh.getLastRow() >= 2) fsh.getRange(2, 1, fsh.getLastRow() - 1, 4).getValues().forEach(function (r) { prevM[r[0] + '|' + r[1]] = +r[3] || 0; nPrev++; });
+      var prevA = {};
+      if (fsh.getLastRow() >= 2) fsh.getRange(2, 1, fsh.getLastRow() - 1, 6).getValues().forEach(function (r) { prevM[r[0] + '|' + r[1]] = +r[3] || 0; if (r[4] !== '') prevA[r[0] + '|' + r[1] + '|' + r[2]] = [String(r[4]), String(r[5] || '')]; nPrev++; });
       var nowMs = Date.now();
       files.forEach(function (f) {
         var k = f.r + '|' + f.p;
+        // langues déjà lues lors d'un scan précédent (même fichier, même taille) : on les garde
+        if ((f.a == null || f.a === '') && prevA[k + '|' + f.s]) { f.a = prevA[k + '|' + f.s][0]; f.t = prevA[k + '|' + f.s][1]; }
         if (k in prevM) f.m = Math.max(+f.m || 0, prevM[k]);
         else if (nPrev && (f.r === 'Z' || f.r === 'S')) f.m = Math.max(+f.m || 0, nowMs);
       });
@@ -211,10 +215,10 @@ function doPost(e) {
       }
       var dispo = fulfilRequests_(lib);
       // liste brute des fichiers, pour les prochains scans partiels (onglet masqué)
-      fsh.getRange(2, 1, Math.max(fsh.getMaxRows() - 1, 1), 4).clearContent();
+      fsh.getRange(2, 1, Math.max(fsh.getMaxRows() - 1, 1), 6).clearContent();
       if (files.length) {
         if (fsh.getMaxRows() < files.length + 1) fsh.insertRowsAfter(fsh.getMaxRows(), files.length + 1 - fsh.getMaxRows());
-        fsh.getRange(2, 1, files.length, 4).setValues(files.map(function (f) { return [f.r, f.p, f.s || 0, f.m || 0]; }));
+        fsh.getRange(2, 1, files.length, 6).setValues(files.map(function (f) { return [f.r, f.p, f.s || 0, f.m || 0, f.a == null ? '' : String(f.a), f.t == null ? '' : String(f.t)]; }));
       }
       try { fsh.hideSheet(); } catch (err) {}
       // Chemins des fichiers (privé : servi uniquement avec un code famille, onglet masqué)

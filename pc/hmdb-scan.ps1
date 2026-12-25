@@ -27,6 +27,31 @@ if ($Auto) {
   } catch { exit 0 }   # pas de reseau : on reessaiera au prochain passage
 }
 $Exts = '.mkv', '.mp4', '.avi', '.m4v', '.srt', '.ass', '.ssa', '.sub', '.vtt'
+$Vids = '.mkv', '.mp4', '.avi', '.m4v'
+
+# Langues des pistes audio / sous-titres, lues dans le fichier avec ffprobe (s'il est installe :
+# winget install Gyan.FFmpeg). Resultats gardes dans hmdb-langs.json : seuls les nouveaux fichiers sont lus.
+$Ff = (Get-Command ffprobe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $Ff) {
+  $Ff = Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Gyan.FFmpeg*\*\bin\ffprobe.exe", 'C:\ffmpeg\bin\ffprobe.exe' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+}
+$LangFile = Join-Path $PSScriptRoot 'hmdb-langs.json'
+$Langs = @{}
+if (Test-Path $LangFile) {
+  try { (Get-Content -Raw -Encoding UTF8 $LangFile | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $Langs[$_.Name] = $_.Value } } catch {}
+}
+$probed = 0
+function Get-Langs($full) {
+  $a = @(); $t = @()
+  $out = & $Ff -v error -probesize 10M -analyzeduration 0 -show_entries 'stream=codec_type:stream_tags=language' -of 'csv=p=0' -- $full 2>$null
+  foreach ($l in @($out)) {
+    $x = "$l".Trim().Split(',')
+    $lang = 'und'; if ($x.Count -gt 1 -and $x[1]) { $lang = $x[1].ToLower() }
+    if ($x[0] -eq 'audio') { $a += $lang } elseif ($x[0] -eq 'subtitle') { $t += $lang }
+  }
+  return @{ a = (($a | Select-Object -Unique) -join ','); t = (($t | Select-Object -Unique) -join ',') }
+}
+$seenDir = @{}
 $files = New-Object System.Collections.Generic.List[object]
 $report = @()
 
@@ -42,12 +67,30 @@ foreach ($root in $Roots) {
       # date d'arrivee : la plus recente entre modification et creation (une copie garde l'ancienne date de modification)
       $d = $_.LastWriteTimeUtc; if ($_.CreationTimeUtc -gt $d) { $d = $_.CreationTimeUtc }
       $mt  = ([DateTimeOffset]$d).ToUnixTimeMilliseconds()
-      $files.Add([ordered]@{ r = $root.r; p = $rel; s = $_.Length; m = $mt })
+      $o = [ordered]@{ r = $root.r; p = $rel; s = $_.Length; m = $mt }
+      if ($Ff -and ($Vids -contains $_.Extension.ToLower())) {
+        $key = "$($root.r)|$rel|$($_.Length)"
+        $isSer = ($root.r -eq 'S' -or $root.r -eq 'T')
+        $dirKey = "$($root.r)|$($_.DirectoryName)"
+        if ($Langs.ContainsKey($key)) { $o.a = $Langs[$key].a; $o.t = $Langs[$key].t }
+        elseif ($isSer -and $seenDir.ContainsKey($dirKey)) { $o.a = $seenDir[$dirKey].a; $o.t = $seenDir[$dirKey].t }
+        else {
+          $lg = Get-Langs $_.FullName
+          $probed++
+          if (-not $isSer -or $lg.a) { $Langs[$key] = $lg }
+          $o.a = $lg.a; $o.t = $lg.t
+          if ($probed % 25 -eq 0) { Write-Host "  langues lues : $probed fichiers..." }
+        }
+        if ($isSer -and -not $seenDir.ContainsKey($dirKey)) { $seenDir[$dirKey] = @{ a = $o.a; t = $o.t } }
+      }
+      $files.Add($o)
       $n++
     }
   $report += "$($root.r): $n fichiers"
 }
 
+if ($Ff -and $probed) { try { $Langs | ConvertTo-Json -Depth 3 -Compress | Set-Content -Encoding UTF8 $LangFile } catch {} }
+if ($Ff) { $report += "langues: $probed nouveaux fichiers lus" } else { $report += 'langues: ffprobe absent (winget install Gyan.FFmpeg)' }
 $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm'
 if ($files.Count -eq 0) {
   Add-Content -Path $Log -Value "$stamp Aucun fichier trouve, envoi annule. $($report -join ' | ')"
