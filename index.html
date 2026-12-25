@@ -343,7 +343,7 @@ body.tv .tile:focus .pz{outline:none;box-shadow:none}
 .sgrp{grid-column:1/-1}.sgrp h3{margin:0 0 8px;font-size:16px}.sgrp .gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .tile.grp .pz{box-shadow:4px -4px 0 -1px var(--line),8px -8px 0 -2px var(--card)}.bdg.saga{background:#5e35b1;color:#fff}
 .tile.miss{cursor:default}.tile.miss .askm{margin-top:4px;font:inherit;font-size:12px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:3px 9px;cursor:pointer}
-.lgrp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}.lgrp .lnk{border:0;border-radius:0;border-left:1px solid var(--line)}.lgrp .lgl{display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--mute);background:var(--card)}</style>
+.lgrp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}.lgrp .lnk{border:0;border-radius:0;border-left:1px solid var(--line)}.lgrp .lgl{display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--mute);background:var(--card)}.xtra .tvlang{margin:4px 0 6px}.xtra .tvlang span{border-color:var(--line);color:var(--ink)}.tvlang .unk{opacity:.6;font-style:italic}</style>
 </head>
 <body>
 <div class="topbar"><h1 class="hlogo"><img src="logo.png" alt="" width="34" height="34">HMDB <small>L'Hirondelle Movie Data Base</small></h1><div id="who" class="who"></div></div>
@@ -563,7 +563,7 @@ function seasonsOf(ps){
  order.forEach(function(k){S[k].eps.sort(function(a,b){return a.e&&b.e?a.e.e-b.e.e:(a.x[1]<b.x[1]?-1:1)})});
  return order.map(function(k){return S[k]});
 }
-function langBadges(f){var t=(f.tags||'').split(' ').filter(Boolean);if(!t.length)return'';var L={MULTI:'MULTI (VF + VO)',VF:'🇫🇷 VF',VOSTFR:'VOSTFR',ST:'💬 Sous-titres'};return'<div class="tvlang">'+t.map(function(x){return'<span>'+(L[x]||x)+'</span>'}).join('')+'</div>'}
+function langBadges(f){var t=(f.tags||'').split(' ').filter(Boolean);if(!t.length)return f.nas&&f.cat!=='Séries'?'<div class="tvlang"><span class="unk">Langue non indiquée</span></div>':'';var L={MULTI:'🌍 MULTI (VF + VO)',VF:'🇫🇷 VF',VOSTFR:'VOSTFR',VO:'🇬🇧 VO seule',ST:'💬 Sous-titres'};if(t.indexOf('MULTI')>=0||t.indexOf('VF')>=0)t=t.filter(function(x){return x!=='VO'});if(t.indexOf('MULTI')>=0)t=t.filter(function(x){return x!=='VF'});return'<div class="tvlang">'+t.map(function(x){return'<span>'+(L[x]||x)+'</span>'}).join('')+'</div>'}
 function tvRow(f){
  var s=st(f),c=color(f),T=title(f),Y=year(f),d=DET[pkey(f)],r=reqFor(f);
  var what=[f.cat,f.saga].filter(Boolean).join(' · ');
@@ -801,9 +801,10 @@ function loadMiss(name){
   return Promise.all(uniq.map(function(c){return tget('collection/'+c).then(function(j){return j.parts||[]},function(){return[]})}));
  }).then(function(parts){
   var today=new Date().toISOString().slice(0,10),seen={},out=[],mk={},my={};
-  mem.forEach(function(f){var i=info(f);[title(f),f.fr,f.or,i&&i.t].forEach(function(t){if(t)mk[nk(t)]=1});var y=+year(f)||0;if(y)my[y]=1});
+  mem.forEach(function(f){var y=+year(f)||0;if(y)my[y]=1});
+  FILMS.forEach(function(f){if(!f.nas&&!f.deb)return;var i=info(f),y=+year(f)||0;[title(f),f.fr,f.or,i&&i.t].forEach(function(t){if(t){mk[nk(t)]=1;mk[nk(t).replace(/^lego /,'')]=1}})});
   [].concat.apply([],parts).forEach(function(p){if(!p.id||seen[p.id]||have[p.id]||!p.release_date||p.release_date>today)return;seen[p.id]=1;
-   if(mk[nk(p.title||'')]||mk[nk(p.original_title||'')]||my[+(p.release_date||'').slice(0,4)])return;
+   if(mk[nk(p.title||'')]||mk[nk(p.original_title||'')]||mk[nk(p.original_title||'').replace(/^lego /,'')]||my[+(p.release_date||'').slice(0,4)])return;
    var x={id:p.id,t:p.title||p.original_title,o:p.original_title||'',y:(p.release_date||'').slice(0,4),p:p.poster_path||''};MISSBY[p.id]=x;out.push(x)});
   out.sort(function(a,b){return(+b.y||0)-(+a.y||0)});MISS[name]=out;render();
  },function(){MISS[name]=[];render()});
@@ -865,7 +866,7 @@ function card(f){
   '<a class="poster" data-pk="'+f.id+'" href="'+aff+'" target="_blank" rel="noopener" style="background:linear-gradient(150deg,'+c+','+c+'99)">'+esc(initials(T))+'<small>affiche ↗</small></a>'+
   '<div class="t"><div class="fr" data-tt="'+f.id+'">'+esc(T)+'</div>'+orig+'<div class="meta metam">'+age+(Y||'')+(what?' · '+esc(what):'')+extra+'</div></div>'+
   '<div class="meta y">'+(Y||'')+'</div><div class="meta d">'+esc(what)+extra+'</div><div class="agec">'+age+'</div>'+
-  '<div class="xtra"><div class="pgslot" data-pgid="'+f.id+'">'+pgBadge(f)+'</div>'+playArea(f)+debArea(f)+'</div><div class="acts"><div class="links"><span class="lgrp"><span class="lgl">Avis</span><a class="lnk" href="'+imdb+'" target="_blank" rel="noopener">IMDb</a><a class="lnk" href="'+sc+'" target="_blank" rel="noopener">SensCritique</a><a class="lnk" href="'+rt+'" target="_blank" rel="noopener">Rotten 🍅</a></span><button class="lnk cp" data-copy="'+f.id+'">📋 Copier</button><button class="lnk" data-fixq="'+f.id+'">🔍 Mauvaise fiche ?</button>'+(f.nas?'<button class="lnk" data-pbq="'+f.id+'">⚠️ Signaler un problème</button>':'')+ask+'</div>'+(pbFor(f)?'<div class="pbflag">⚠️ Problème signalé par '+esc(pbFor(f).par)+' : '+esc(pbFor(f).note)+'</div>':'')+
+  '<div class="xtra"><div class="pgslot" data-pgid="'+f.id+'">'+pgBadge(f)+'</div>'+langBadges(f)+playArea(f)+debArea(f)+'</div><div class="acts"><div class="links"><span class="lgrp"><span class="lgl">Avis</span><a class="lnk" href="'+imdb+'" target="_blank" rel="noopener">IMDb</a><a class="lnk" href="'+sc+'" target="_blank" rel="noopener">SensCritique</a><a class="lnk" href="'+rt+'" target="_blank" rel="noopener">Rotten 🍅</a></span><button class="lnk cp" data-copy="'+f.id+'">📋 Copier</button><button class="lnk" data-fixq="'+f.id+'">🔍 Mauvaise fiche ?</button>'+(f.nas?'<button class="lnk" data-pbq="'+f.id+'">⚠️ Signaler un problème</button>':'')+ask+'</div>'+(pbFor(f)?'<div class="pbflag">⚠️ Problème signalé par '+esc(pbFor(f).par)+' : '+esc(pbFor(f).note)+'</div>':'')+
   '<button class="pronto'+(isPronto(f)?' on':'')+'" data-star="'+f.id+'">'+(isPronto(f)?'⭐ À regarder pronto ✓':'☆ À regarder pronto')+'</button>'+
   '<div class="st">'+STS.map(function(x){return'<button data-id="'+f.id+'" data-s="'+x[0]+'" class="'+(s===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div></div></div>';
 }

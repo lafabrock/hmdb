@@ -122,6 +122,12 @@ function hmdbTags(base) {
   if (/(^|\s)multi(\s|$)/i.test(b)) t.push('MULTI');
   if (/(^|\s)(truefrench|vff|vfq|vfi|vf2|vf|french)(\s|$)/i.test(b)) t.push('VF');
   if (/(^|\s)vostfr(\s|$)/i.test(b)) t.push('VOSTFR');
+  // FR + une autre langue (FR EN, FR-EN, JA+FR…) = VF + VO ; FR seul = VF
+  var fr = /(^|[\s+])(fr|fre|fra)([\s+]|$)/i.test(b), other = /(^|[\s+])(en|eng|ja|jap|jp|it|es|de|vo)([\s+]|$)/i.test(b);
+  if (fr && other && t.indexOf('MULTI') < 0) t.push('MULTI');
+  if (fr && t.indexOf('VF') < 0) t.push('VF');
+  // Versions originales sans français (YTS, YIFY, RARBG, VO…)
+  if (!t.length && /(^|\s)(yts|yify|rarbg|vo|eng)(\s|$)|\[yts/i.test(b)) t.push('VO');
   return t;
 }
 
@@ -231,7 +237,7 @@ function hmdbBuildLibrary(files, corr) {
   });
   var go = function (b) { return Math.round(b / 1e8) / 10; };
   var rows = order.map(function (k) {
-    var o = out[k], tg = ['MULTI', 'VF', 'VOSTFR', 'ST'].filter(function (x) { return o.tags[x]; }).join(' ');
+    var o = out[k], tg = ['MULTI', 'VF', 'VOSTFR', 'VO', 'ST'].filter(function (x) { return o.tags[x]; }).join(' ');
     // [titre, année, catégorie, saga, emplacement, ajouté, langues, Go sur le WD, Go sur Whale, fichiers sur le WD]
     return [o.t, o.y || 0, o.cat, o.saga, o.loc, Math.round(o.m / 1000), tg, go(o.sz.Z), go(o.sz.W), o.cat === 'Séries' ? 0 : o.nz];
   });
