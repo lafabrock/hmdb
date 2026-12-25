@@ -765,8 +765,8 @@ function urlM3u(url,t){var a=document.createElement('a');a.href=URL.createObject
 /* ---------- Sagas regroupées en une carte ---------- */
 var CYCLES=['Jim Carrey','Hitchcock','Paul Newman','Tarantino','Bruce Lee','Cinéma japonais','Michel Gondry','Monty Python','Van Damme','Kevin Costner','Louis de Funès','Jack Black','Scorsese','Christopher Nolan'];
 var GSEL=null,MISS={},MISSBY={};
-function sagaOf(f){return f.saga&&f.nas&&f.cat!=='Séries'&&CYCLES.indexOf(f.saga)<0?f.saga:''}
-function grouping(){return ui.tab==='lib'&&ui.view==='gal'&&!ui.q&&ui.cat.indexOf('saga:')!==0}
+function sagaOf(f){return f.saga&&f.nas&&f.cat!=='Séries'&&(ui.cat==='saga:'||CYCLES.indexOf(f.saga)<0)?f.saga:''}
+function grouping(){return ui.tab==='lib'&&ui.view==='gal'&&!ui.q&&(ui.cat==='saga:'||ui.cat.indexOf('saga:')!==0)}
 function grpTile(name,mem){
  var f=mem[0],c=color(f),m=MISS[name],nm=Array.isArray(m)?m.length:0;
  return'<button class="tile grp'+(GSEL===name?' sel':'')+'" data-grp="'+esc(name)+'"><div class="pz" data-pk="'+f.id+'" style="background:linear-gradient(150deg,'+c+','+c+'99)">'+esc(initials(name))+'</div>'+
