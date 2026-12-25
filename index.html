@@ -403,6 +403,8 @@ body.tv.posters .tile:focus{transform:scale(1.08)}
 .lst .gdet{margin:6px 0 12px}
 main.g.lstm .head,main .head{display:none}
 @media (max-width:760px){.lst .lh,.lst .lr{grid-template-columns:var(--pw) minmax(0,1fr) 44px 60px 70px}.lst .ld,.lst .la,.lst .lq,.lst .ls{display:none}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}.seg button{font:inherit;font-size:13.5px;font-weight:600;border:0;background:none;color:var(--ink);padding:6px 12px;cursor:pointer;min-height:34px}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--acc);color:#111}
+.lhs{text-align:left;align-self:flex-start;font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}.lhs.on,.lhs:hover{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -410,7 +412,7 @@ main.g.lstm .head,main .head{display:none}
 <aside id="side"><button id="rescan" class="rndb ghost" data-rescan="1" title="Actualise Debrid-Link et demande à l'ACER de rescanner le WD et Whale"><i>🔄</i><em> Mettre à jour</em></button><div class="tabs" id="tabs"></div></aside>
 <header>
  <input id="q" type="search" placeholder="Rechercher un titre, un réalisateur, une année, une saga…">
- <div class="chips"><button id="flt" class="rndb ghost" data-flt="1">⚙ Filtres</button><button id="vw" class="rndb">▦ Cartes</button><button id="pst" class="rndb ghost" data-pst="1" title="Essayer l'affichage en grandes affiches">🖼 Affiches</button></div>
+ <div class="chips"><button id="flt" class="rndb ghost" data-flt="1">⚙ Filtres</button><span class="seg" id="vw" role="group" aria-label="Affichage"><button data-vmode="pst" title="Grandes affiches">🖼 Affiches</button><button data-vmode="card" title="Cartes avec affiche, titre et note">▦ Cartes</button><button data-vmode="list" title="Liste en colonnes">☰ Liste</button></span></div>
  <div class="chips" id="cats"></div>
  <div class="chips" id="sagas"></div>
  <div class="chips" id="years"></div>
@@ -896,7 +898,8 @@ function lrow(f){
 }
 function listHtml(rows){
  var D=ui.dens||0;
- var head='<div class="lh"><span class="lp"></span><span class="lt">Titre</span><span class="ld">Réalisation</span><span class="ly">Année</span><span class="ln">Note</span><span class="la">Ajouté</span><span class="lq">Qualité</span><span class="ll">Langues</span><span class="ls"></span></div>';
+ var so=ui.sort||'new',hb=function(k,lab){return'<button class="lhs'+(so===k?' on':'')+'" data-lsort="'+k+'" title="Trier par '+lab.toLowerCase()+'">'+lab+(so===k?' ▾':'')+'</button>'};
+ var head='<div class="lh"><span class="lp"></span><span class="lt">'+hb('az','Titre')+'</span><span class="ld">Réalisation</span><span class="ly">'+hb('year','Année')+'</span><span class="ln">Note</span><span class="la">'+hb('new','Ajouté')+'</span><span class="lq">Qualité</span><span class="ll">Langues</span><span class="ls"></span></div>';
  SHOWN={};
  return'<div class="lst d'+D+'"><div class="lbar">Densité : '+['Confortable','Compacte','Très compacte'].map(function(x,i){return'<button class="chip'+(D===i?' on':'')+'" data-dens="'+i+'">'+x+'</button>'}).join('')+'</div>'+head+
   rows.filter(function(f){return !SHOWN[f.id]}).map(function(f){return SEL===f.id?lrow(f)+'<div class="gdet">'+card(f)+'</div>':lrow(f)}).join('')+'</div>';
@@ -959,8 +962,8 @@ function chips(){
  if(ui.tab==='livre')list.splice(1,0,['nas','📀 À la maison']);
  $('sts').innerHTML=list.map(function(x){return chip(ui.st===x[0],'data-st',x[0],x[1]+' ('+c[x[0]]+')')}).join('');
  $('sorts').innerHTML=LIB()?'<label>Tri <select id="sortsel"><option value="new"'+(ui.sort==='new'?' selected':'')+'>Ajouts récents</option><option value="az"'+(ui.sort==='az'?' selected':'')+'>A → Z</option><option value="year"'+(ui.sort==='year'?' selected':'')+'>Année</option></select></label>':'';
- $('vw').textContent=ui.view==='gal'?'☰ Liste':'▦ Cartes';
- var nf=(ui.cat&&!isScut()?1:0)+(ui.yr?1:0)+(ui.st!=='all'?1:0)+(ui.age?1:0)+(LIB()&&ui.sort!=='new'?1:0);
+ var vm=ui.view!=='gal'?'list':ui.pst?'pst':'card';Array.prototype.forEach.call($('vw').children,function(b){b.classList.toggle('on',b.dataset.vmode===vm)});
+ var nf=(ui.cat&&!isScut()?1:0)+(ui.yr?1:0)+(ui.st!=='all'?1:0)+(ui.age?1:0)+(LIB()&&ui.sort!=='new'&&ui.view==='gal'?1:0);
  document.body.classList.toggle('nofilt',!ui.filt&&!nf);
  $('flt').textContent='⚙ Filtres'+(nf?' ('+nf+')':'')+(ui.filt?' ▴':' ▾');$('flt').classList.toggle('on',!!nf);
 }
@@ -1084,7 +1087,7 @@ function reqView(){
  }).join('');
 }
 function render(){
- who();chips();document.body.classList.toggle('posters',!!ui.pst&&ui.view==='gal');var pb=$('pst');if(pb){pb.classList.toggle('on',!!ui.pst);pb.textContent=ui.pst?'🖼 Affiches ✓':'🖼 Affiches'}
+ who();chips();document.body.classList.toggle('posters',!!ui.pst&&ui.view==='gal');
  if(ui.tab==='dup'&&!(ME&&ME.role==='admin'))ui.tab='lib';
  var R=ui.tab==='req'||ui.tab==='dup';
  document.body.classList.toggle('reqmode',R);
@@ -1210,10 +1213,10 @@ document.addEventListener('click',function(e){
  if(d.debre){DEBERR='';DEB=null;loadDeb(true);render();return}
  if(d.rst){ui.cat='';ui.yr='';ui.st='all';saveUi();render();return}
  if(d.flt){ui.filt=!ui.filt;saveUi();render();if(ui.filt&&TV){var c0=document.querySelector('#cats .chip,#sts .chip');if(c0)c0.focus()}return}
- if(b.id==='vw'){ui.view=ui.view==='gal'?'list':'gal';saveUi();render();return}
  if(d.logout){CODE='';ME=null;PATHS=null;try{localStorage.removeItem('films912-paths')}catch(e){}lsSet('code','');lsSet('me',null);render();return}
  if(d.scat!=null){ui.tab='lib';ui.cat=d.scat;ui.st='all';ui.yr='';ui.q='';var qq=$('q');if(qq)qq.value='';SEL=null;GSEL=null;saveUi();render();window.scrollTo(0,0);return}
- if(d.pst){ui.pst=!ui.pst;ui.view='gal';saveUi();render();return}
+ if(d.vmode){if(d.vmode==='list')ui.view='list';else{ui.view='gal';ui.pst=d.vmode==='pst'}saveUi();render();return}
+ if(d.lsort){ui.sort=d.lsort;saveUi();render();return}
  if(d.admsec){ui.adm=d.admsec;saveUi();render();return}
  if(d.adm!=null){var af=FILMS[+d.adm];if(af){if(TV)tvOpen(af.id);else showCard(af.id)}return}
  if(d.dens!=null){ui.dens=+d.dens;saveUi();render();return}
