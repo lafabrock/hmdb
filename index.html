@@ -384,7 +384,7 @@ body.tv.posters .tile:focus{transform:scale(1.08)}
  body.tv #side:focus-within .tab.sub{padding-left:22px;font-size:14px}
  body.tv #side .tab.on{border-left-color:var(--acc)}
 }
-</style>
+.duprow{display:flex;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer}.duprow:hover,.duprow:focus{background:var(--card)}.admtabs{margin:10px 0}</style>
 </head>
 <body>
 <div class="topbar"><h1 class="hlogo"><img src="logo.png" alt="" width="34" height="34">HMDB <small>L'Hirondelle Movie Data Base</small></h1><div id="who" class="who"></div></div>
@@ -880,7 +880,7 @@ function chips(){
  var open=REQ.filter(function(r){return r.statut==='demande'||r.statut==='encours'}).length;
  var nSer=FILMS.filter(function(f){return f.nas&&f.cat==='Séries'}).length,nNas=FILMS.filter(function(f){return f.nas}).length-nSer,nLiv=FILMS.filter(function(f){return f.livre}).length;
  var nDeb=FILMS.filter(function(f){return f.deb}).length;
- var TABS=[['lib','🎬 Films',nNas],['ser','📺 Séries',nSer]].concat(nDeb||(API&&CODE)?[['deb','☁️ Debrid-Link',nDeb]]:[]).concat([['livre','📚 9-12 ans',nLiv],['req','🙋 Demandes',open]]);if(ME&&ME.role==='admin')TABS.push(['dup','🧹 Doublons',0]);
+ var TABS=[['lib','🎬 Films',nNas],['ser','📺 Séries',nSer]].concat(nDeb||(API&&CODE)?[['deb','☁️ Debrid-Link',nDeb]]:[]).concat([['livre','📚 9-12 ans',nLiv],['req','🙋 Demandes',open]]);if(ME&&ME.role==='admin')TABS.push(['dup','🛠 À traiter',0]);
  var SC=[['new:','🆕 Ajouts récents'],['saga:','📚 Sagas'],['Animation','🧸 Animation']],scOn=ui.tab==='lib'&&SC.some(function(x){return ui.cat===x[0]});
  var nSag={},nAnim=0;FILMS.forEach(function(f){if(f.nas&&f.cat!=='Séries'){if(f.saga)nSag[f.saga]=1;if(f.cat==='Animation')nAnim++}});
  var scN={'saga:':Object.keys(nSag).length,'Animation':nAnim,'new:':0};
@@ -978,18 +978,38 @@ function detPump(){if(DQrun)return;var it=DQ.shift();if(!it)return;var f=FILMS[i
  DQrun=true;loadDet(f).then(function(d){detFill(f,d)}).then(function(){DQrun=false;setTimeout(detPump,120)},function(){DQrun=false;setTimeout(detPump,120)})}
 function detWant(el){var id=+el.dataset.dk,f=FILMS[id],d=DET[pkey(f)];if(d&&(d.om||!OMDB_KEY))return;if(!DQ.some(function(x){return x[0]===id})){DQ.push([id,0]);detPump()}}
 function dupView(){
- var lib=FILMS.filter(function(f){return f.nas}),g=function(x){return x>=100?Math.round(x)+' Go':(Math.round(x*10)/10)+' Go'};
+ mergeDups();
+ var lib=FILMS.filter(function(f){return f.nas&&f.dupOf==null}),films=lib.filter(function(f){return f.cat!=='Séries'}),g=function(x){return x>=100?Math.round(x)+' Go':(Math.round(x*10)/10)+' Go'};
  var tz=0,tw=0;lib.forEach(function(f){tz+=f.gz||0;tw+=f.gw||0});
- if(!tz&&!tw)return'<div class="empty">Les tailles arriveront avec le prochain scan.</div>';
- var both=lib.filter(function(f){return f.loc==='ZW'}).sort(function(a,b){return(b.gz||0)-(a.gz||0)});
- var multi=lib.filter(function(f){return(f.nz||0)>1}).sort(function(a,b){return(b.gz||0)-(a.gz||0)});
- var sb=0;both.forEach(function(f){sb+=Math.min(f.gz||0,f.gw||0)});
- var big=lib.filter(function(f){return f.loc.indexOf('Z')>=0}).sort(function(a,b){return(b.gz||0)-(a.gz||0)}).slice(0,15);
- var row=function(f,extra){return'<div class="duprow"><b>'+esc(title(f))+'</b> <span class="meta">'+esc(year(f)||'')+'</span><span class="dupz">'+extra+'</span></div>'};
- return'<div class="dup"><div class="dupsum"><div><b>'+g(tz)+'</b><span>sur le WD</span></div><div><b>'+g(tw)+'</b><span>sur Whale</span></div><div><b>'+both.length+'</b><span>titres en double (≈ '+g(sb)+' à gagner)</span></div></div>'+
-  '<h3>Sur les deux disques ('+both.length+')</h3><p class="meta">Même titre sur le WD et sur Whale. Tailles : WD / Whale.</p>'+both.map(function(f){return row(f,g(f.gz||0)+' / '+g(f.gw||0))}).join('')+
-  (multi.length?'<h3>Plusieurs fichiers sur le WD ('+multi.length+')</h3><p class="meta">Plusieurs versions du même film sur le WD.</p>'+multi.map(function(f){return row(f,f.nz+' fichiers · '+g(f.gz||0))}).join(''):'')+
-  '<h3>Les plus gros fichiers du WD</h3>'+big.map(function(f){return row(f,g(f.gz||0))}).join('')+'</div>';
+ var row=function(f,extra){return'<button class="duprow" data-adm="'+f.id+'"><b>'+esc(title(f))+'</b> <span class="meta">'+esc(year(f)||'')+'</span><span class="dupz">'+extra+'</span></button>'};
+ var files=function(f){return pathsOf(f).filter(function(x){return/\.(mkv|mp4|avi|m4v)$/i.test(x[1])}).map(function(x){return x[1].split('/').pop()})};
+ var res=function(n){var m=n.match(/2160p|4k|uhd|1080p|720p|576p|480p/i);if(m)return m[0].toLowerCase().replace('uhd','2160p').replace('4k','2160p');if(/dvdrip|xvid|divx|hdtv|tvrip|vhs|\.avi$/i.test(n))return'sd';return''};
+ var S=[];
+ var sect=function(id,ico,t,desc,list,ex){S.push({id:id,ico:ico,t:t,desc:desc,list:list,ex:ex})};
+ // 1. signalés
+ sect('pb','⚠️','Signalés par la famille','Problèmes déclarés avec le bouton ⚠️ (pas de VF, ça saccade…).',lib.filter(function(f){return pbFor(f)}),function(f){var p=pbFor(f);return esc(p.par+' : '+p.note)});
+ // 2. doublons même disque
+ sect('multi','👯','Plusieurs fichiers sur le WD','Le même film en plusieurs versions sur le WD : garde la meilleure.',films.filter(function(f){return(f.nz||0)>1}).sort(function(a,b){return(b.gz||0)-(a.gz||0)}),function(f){return f.nz+' fichiers · '+g(f.gz||0)+(f.dups?' · aussi nommé « '+esc(f.dups.join(' », « '))+' »':'')});
+ // 3. WD + Whale
+ var both=lib.filter(function(f){return f.loc==='ZW'}).sort(function(a,b){return(b.gz||0)-(a.gz||0)}),sb=0;both.forEach(function(f){sb+=Math.min(f.gz||0,f.gw||0)});
+ sect('both','💾','Sur le WD et sur Whale','Copie en double sur les deux disques (≈ '+g(sb)+' à gagner). Tailles WD / Whale.',both,function(f){return g(f.gz||0)+' / '+g(f.gw||0)});
+ // 4. qualité
+ var low=[],unk=[];if(PATHS)films.forEach(function(f){if(f.loc==='W')return;var r=files(f).map(res);if(!r.length)return;if(r.some(function(x){return x==='2160p'||x==='1080p'}))return;if(r.some(function(x){return x==='720p'||x==='576p'||x==='480p'||x==='sd'}))low.push([f,r.filter(Boolean).join(', ')]);else unk.push(f)});
+ sect('low','📉','Qualité faible (720p ou moins)',PATHS?'Aucune version en 1080p ou 4K sur le WD.':'Entre ton code pour analyser les fichiers.',low.map(function(x){x[0]._q=x[1];return x[0]}),function(f){return esc((f._q||'').replace('sd','SD / DVD'))});
+ // 5. VO seule
+ sect('vo','🇬🇧','Sans version française','Ni VF ni MULTI détectée (VO ou VOSTFR seulement).',films.filter(function(f){var t=f.tags||'';return/\b(VO|VOSTFR)\b/.test(t)&&!/\b(VF|MULTI)\b/.test(t)}),function(f){return esc(f.tags)});
+ // 6. langue inconnue
+ sect('nolang','❔','Langue non indiquée','Ni le nom du fichier ni le scan ne disent la langue (lance le scan avec ffprobe).',films.filter(function(f){return!f.tags||f.tags==='ST'}),function(){return''});
+ // 7. sans fiche
+ sect('nofiche','🖼','Sans fiche ni affiche','TMDB n\'a pas reconnu le titre : corrige avec « Mauvaise fiche ? » ou l\'onglet Corrections.',lib.filter(function(f){var k=pkey(f),i=info(f);return(k in INFO)&&!FICHES[k]&&(!i||!i.p)}),function(f){return title(f)!==f.fr?esc(f.fr):''});
+ // 8. sans année
+ sect('noyear','📅','Sans année','L\'année n\'a pas été trouvée dans le nom du fichier : la fiche risque d\'être fausse.',films.filter(function(f){return!f.y}),function(f){return title(f)!==f.fr?'fichier : '+esc(f.fr):''});
+ // 9. gros fichiers
+ sect('big','🐘','Les plus gros fichiers du WD','Pour faire de la place.',lib.filter(function(f){return f.loc.indexOf('Z')>=0}).sort(function(a,b){return(b.gz||0)-(a.gz||0)}).slice(0,15),function(f){return g(f.gz||0)});
+ var cur=ui.adm||'pb',cs=S.filter(function(s){return s.id===cur})[0]||S[0];
+ return'<div class="dup"><div class="dupsum"><div><b>'+g(tz)+'</b><span>sur le WD</span></div><div><b>'+g(tw)+'</b><span>sur Whale</span></div></div>'+
+  '<div class="chips admtabs">'+S.map(function(s){return'<button class="chip'+(s===cs?' on':'')+'" data-admsec="'+s.id+'">'+s.ico+' '+esc(s.t)+' ('+s.list.length+')</button>'}).join('')+'</div>'+
+  '<h3>'+cs.ico+' '+esc(cs.t)+' ('+cs.list.length+')</h3><p class="meta">'+cs.desc+'</p>'+(cs.list.length?cs.list.map(function(f){return row(f,cs.ex(f))}).join(''):'<div class="empty">Rien à signaler 👍</div>')+'</div>';
 }
 function reqView(){
  var H='<div class="reqtop"><button class="rndb big" data-newreq="1">+ Demander un film ou une série</button></div>';
@@ -1142,6 +1162,8 @@ document.addEventListener('click',function(e){
  if(d.logout){CODE='';ME=null;PATHS=null;try{localStorage.removeItem('films912-paths')}catch(e){}lsSet('code','');lsSet('me',null);render();return}
  if(d.scat!=null){ui.tab='lib';ui.cat=d.scat;ui.st='all';ui.yr='';ui.q='';var qq=$('q');if(qq)qq.value='';SEL=null;GSEL=null;saveUi();render();window.scrollTo(0,0);return}
  if(d.pst){ui.pst=!ui.pst;ui.view='gal';saveUi();render();return}
+ if(d.admsec){ui.adm=d.admsec;saveUi();render();return}
+ if(d.adm!=null){var af=FILMS[+d.adm];if(af){if(TV)tvOpen(af.id);else showCard(af.id)}return}
  if(d.grp!=null){GSEL=GSEL===d.grp?null:d.grp;SEL=null;OPEN=GSEL!=null;render();if(GSEL)loadMiss(GSEL);return}
  if(d.askm){var mx=MISSBY[d.askm];if(mx)addReq({titre:mx.t,orig:mx.o,annee:mx.y,tmdb:String(mx.id),affiche:mx.p});return}
  if(d.tile!=null&&TV){tvOpen(+d.tile);return}
