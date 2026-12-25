@@ -776,9 +776,9 @@ function missTile(x){
  return'<div class="tile dim miss"><div class="pz" style="background:#333'+(x.p?';background-image:url('+IMG+esc(x.p)+');background-size:cover':'')+'">'+(x.p?'':esc(initials(x.t)))+'</div><div class="ti"><div class="tt">'+esc(x.t)+'</div><div class="ty">'+(x.y||'')+'</div><div class="tb"><span class="bdg">Pas disponible</span></div>'+(API&&CODE&&!REQ.some(function(r){return String(r.tmdb)===String(x.id)})?'<button class="askm" data-askm="'+x.id+'">🙋 Demander</button>':'')+'</div></div>';
 }
 function grpPanel(name,mem){
- mem=mem.slice().sort(function(a,b){return(+year(a)||9999)-(+year(b)||9999)});
+ mem=mem.slice().sort(function(a,b){return(+year(b)||0)-(+year(a)||0)});
  var m=MISS[name],sel=mem.filter(function(f){return f.id===SEL})[0];
- return'<div class="gdet sgrp"><h3>📚 '+esc(name)+' · '+mem.length+' disponible'+(mem.length>1?'s':'')+'</h3><div class="gw">'+mem.map(tile).join('')+(m&&m.map?m.map(missTile).join(''):'')+'</div>'+
+ return'<div class="gdet sgrp"><h3>📚 '+esc(name)+' · '+mem.length+' disponible'+(mem.length>1?'s':'')+'</h3><div class="gw">'+mem.map(function(f){return{y:+year(f)||0,h:tile(f)}}).concat(m&&m.map?m.map(function(x){return{y:+x.y||0,h:missTile(x)}}):[]).sort(function(a,b){return b.y-a.y}).map(function(o){return o.h}).join('')+'</div>'+
   (m==='load'?'<div class="meta">Recherche des films manquants de la saga…</div>':'')+(sel?'<div class="gdet">'+card(sel)+'</div>':'')+'</div>';
 }
 function galHtml(rows){
@@ -803,7 +803,7 @@ function loadMiss(name){
   var today=new Date().toISOString().slice(0,10),seen={},out=[];
   [].concat.apply([],parts).forEach(function(p){if(!p.id||seen[p.id]||have[p.id]||!p.release_date||p.release_date>today)return;seen[p.id]=1;
    var x={id:p.id,t:p.title||p.original_title,o:p.original_title||'',y:(p.release_date||'').slice(0,4),p:p.poster_path||''};MISSBY[p.id]=x;out.push(x)});
-  out.sort(function(a,b){return(+a.y||0)-(+b.y||0)});MISS[name]=out;render();
+  out.sort(function(a,b){return(+b.y||0)-(+a.y||0)});MISS[name]=out;render();
  },function(){MISS[name]=[];render()});
 }
 
