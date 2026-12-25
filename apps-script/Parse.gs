@@ -17,7 +17,7 @@ var SAGA = { 'JAMES BOND': 'James Bond', 'Harry Potter': 'Harry Potter', 'MCU': 
   'John Wick': 'John Wick', 'La planete des singes': 'La Planète des singes', 'Les Tuche': 'Les Tuche', 'Austin Powers': 'Austin Powers', 'Monty Python': 'Monty Python',
   "Monty Python's And Now for Something Completely Different 1971 1080p-HighCode": 'Monty Python', 'Tarantino': 'Tarantino', 'Hitchcock': 'Hitchcock',
   'Cycles Paul Newman': 'Paul Newman', 'Cycle Kevin Costner': 'Kevin Costner', 'BRUCE LEE': 'Bruce Lee', 'Christopher Nolan': 'Christopher Nolan', 'Jack Black': 'Jack Black',
-  'Japonais': 'Cinéma japonais', 'Jason Bourne': 'Jason Bourne', 'Jim Carrey': 'Jim Carrey', 'lE pARRAIN': 'Le Parrain', 'Le Seigneur des anneaux': 'Tolkien',
+  'Japonais': 'Cinéma japonais', 'Jason Bourne': 'Jason Bourne', 'Jim Carrey': 'Jim Carrey', 'lE pARRAIN': 'Le Parrain', 'Le Seigneur des anneaux': 'Tolkien', 'Le Signeur des anneaux - Le Hobbit': 'Tolkien', 'Le Seigneur des anneaux - Le Hobbit': 'Tolkien',
   'Louis de Funès': 'Louis de Funès', 'Martin Scorcese': 'Scorsese', 'Michel Gondry': 'Michel Gondry', "Ocean's": "Ocean's", 'Retour vers le futur': 'Retour vers le futur',
   'Sherlock Holmes': 'Sherlock Holmes', 'Superman': 'Superman' };
 var SUB = { 'Pixar': 'Pixar', 'Moi moche et méchant . Les minions': 'Moi, moche et méchant', 'Shrek': 'Shrek', "L'age de glace": "L'Âge de glace", 'Madagascar': 'Madagascar',
@@ -246,6 +246,7 @@ function hmdbBuildLibrary(files, corr) {
     if (fx[2] && fx[2][2]) cat = fx[2][2];
     if (fx[2] && fx[2].length > 3) saga = fx[2][3];
     if (/^Kill Bill/i.test(t)) saga = 'Tarantino';
+    if (!saga && /hobbit|seigneur des anneaux|lord of the rings/i.test(t)) saga = 'Tolkien';
     if (top === 'Musique' || /^(BBC|The Blue Planet)/i.test(folderName(parts))) cat = 'Documentaires';
     keep(add(t, y, cat, saga, loc, f.m), f);
   });
