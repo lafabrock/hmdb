@@ -703,12 +703,29 @@ function applyFiche(k){
  tget((tv?'tv/':'movie/')+m[1]).then(function(j){INFO[k]={p:j.poster_path||'',t:j.title||j.name||'',id:+m[1],tv:tv?1:0,y:+((j.release_date||j.first_air_date||'').slice(0,4))||0,fix:ref};delete DET[k];saveInfo();lsSet('tmdb',INFO);saveDet();
   FIXING[k]=0;document.querySelectorAll('[data-pk]').forEach(function(el){var f=FILMS[+el.dataset.pk];if(f&&pkey(f)===k){el.removeAttribute('data-hy');el.style.backgroundImage=''}});hydrate();if(OV&&TVF!=null&&pkey(FILMS[TVF])===k)tvOpen(TVF);},function(){FIXING[k]=0});
 }
+/* Recherche de fiche : « titre 2000 » filtre l'année, un lien TMDB/IMDb ou un numéro TMDB marche aussi,
+   et les résultats de la bonne année passent devant */
+function fixSearch(v,f){
+ var m=v.match(/themoviedb\.org\/(movie|tv)\/(\d+)/i);
+ var asX=function(j,tv){return tv?{id:j.id,title:j.name,original_title:j.original_name,poster_path:j.poster_path,release_date:j.first_air_date,tv:1}:j};
+ if(m)return tget(m[1]+'/'+m[2]).then(function(j){return[asX(j,m[1]==='tv')]});
+ var im=v.match(/tt\d{6,9}/);
+ if(im)return tget('find/'+im[0]+'?external_source=imdb_id').then(function(j){return(j.movie_results||[]).concat((j.tv_results||[]).map(function(x){return asX(x,1)}))});
+ if(/^\d{2,8}$/.test(v))return tget('movie/'+v).then(function(j){return[j]},function(){return[]});
+ var ym=v.match(/^(.*\S)\s+\(?((?:19|20)\d{2})\)?$/),q=ym?ym[1]:v,yr=ym?+ym[2]:(f.y||0);
+ var P=[tmdbMulti(q)];
+ if(yr)P.push(tget('search/movie?query='+enc(q)+'&year='+yr).then(function(j){return j.results||[]},function(){return[]}));
+ if(yr)P.push(tget('search/movie?query='+enc(q)+'&primary_release_year='+yr).then(function(j){return j.results||[]},function(){return[]}));
+ return Promise.all(P).then(function(L){var seen={},out=[];L.forEach(function(l){l.forEach(function(x){var k=(x.tv?'t':'m')+x.id;if(!seen[k]){seen[k]=1;out.push(x)}})});
+  var nq=norm(q),sc=function(x){var y=+(x.release_date||'').slice(0,4)||0;return(yr&&y===yr?4:yr&&Math.abs(y-yr)===1?2:0)+(norm(x.title||'')===nq||norm(x.original_title||'')===nq?2:0)};
+  out.sort(function(a,b){return sc(b)-sc(a)});if(ym)out=out.filter(function(x){var y=+(x.release_date||'').slice(0,4)||0;return!y||Math.abs(y-yr)<=1});return out});
+}
 function fixOpen(id,q){
  var f=FILMS[id];if(!f)return;FIXID=id;
- overlay('<div class="fix"><h2>🔍 Choisir la bonne fiche</h2><p class="meta">Pour « '+esc(title(f))+' ». Le choix est enregistré pour toute la famille.</p><form id="fixf" class="fixf"><input id="fixq" value="'+esc(q||f.fr.replace(/\s*\(.*\)\s*$/,''))+'" placeholder="Titre à chercher" autocomplete="off"><button class="tvbtn play" type="submit">Chercher</button></form><div id="fixr" class="fixr"><span class="meta">Recherche…</span></div></div>');
+ overlay('<div class="fix"><h2>🔍 Choisir la bonne fiche</h2><p class="meta">Pour « '+esc(title(f))+' ». Le choix est enregistré pour toute la famille.</p><form id="fixf" class="fixf"><input id="fixq" value="'+esc(q||f.fr.replace(/\s*\(.*\)\s*$/,''))+'" placeholder="Titre, titre + année (X-Men 2000), ou lien TMDB / IMDb" autocomplete="off"><button class="tvbtn play" type="submit">Chercher</button></form><p class="meta fixtip">Astuce : ajoute l\'année (« X-Men 2000 ») ou colle le lien de la page TMDB ou IMDb du film.</p><div id="fixr" class="fixr"><span class="meta">Recherche…</span></div></div>');
  OV.classList.add('fixov');
- var run=function(){var v=$('fixq').value.trim();if(!v)return;$('fixr').innerHTML='<span class="meta">Recherche…</span>';tmdbMulti(v).then(function(r){
-  $('fixr').innerHTML=r.length?r.slice(0,12).map(function(x){var y=(x.release_date||'').slice(0,4);return'<button class="fixit" data-pickfix="'+(x.tv?'tv:':'movie:')+x.id+'"><span class="fixp"'+(x.poster_path?' style="background-image:url('+IMG+esc(x.poster_path)+')"':'')+'></span><span><b>'+esc(x.title)+'</b><br><span class="meta">'+(x.tv?'📺 Série':'🎬 Film')+(y?' · '+esc(y):'')+(x.original_title&&x.original_title!==x.title?' · '+esc(x.original_title):'')+'</span></span></button>'}).join(''):'<span class="meta">Aucun résultat. Essaie le titre original ou un autre mot.</span>';
+ var run=function(){var v=$('fixq').value.trim();if(!v)return;$('fixr').innerHTML='<span class="meta">Recherche…</span>';fixSearch(v,f).then(function(r){
+  $('fixr').innerHTML=r.length?r.slice(0,24).map(function(x){var y=(x.release_date||'').slice(0,4);return'<button class="fixit" data-pickfix="'+(x.tv?'tv:':'movie:')+x.id+'"><span class="fixp"'+(x.poster_path?' style="background-image:url('+IMG+esc(x.poster_path)+')"':'')+'></span><span><b>'+esc(x.title)+'</b><br><span class="meta">'+(x.tv?'📺 Série':'🎬 Film')+(y?' · '+esc(y):'')+(x.original_title&&x.original_title!==x.title?' · '+esc(x.original_title):'')+'</span></span></button>'}).join(''):'<span class="meta">Aucun résultat. Essaie le titre original ou un autre mot.</span>';
   var f0=$('fixr').querySelector('.fixit');if(f0&&TV)f0.focus();
  },function(){$('fixr').innerHTML='<span class="meta">Recherche impossible.</span>'})};
  $('fixf').addEventListener('submit',function(e){e.preventDefault();run()});
@@ -731,7 +748,7 @@ function findInfo(f){
  if(f.cat==='Séries'){var q=ALIAS[f.fr]||f.fr.replace(/\s*\(.*\)\s*$/,'');var tt=[[q,f.y],[q,0]];var nx=function(i){if(i>=tt.length)return Promise.resolve('');return tmdbTv(tt[i][0],tt[i][1]).then(function(r){r=r.filter(function(x){return x.poster_path});return r.length?{p:r[0].poster_path,t:r[0].title,id:r[0].id,tv:1,al:ALIAS[f.fr]?1:0,y:+(r[0].release_date||'').slice(0,4)||0}:nx(i+1)})};return nx(0)}
  var tries=f.y?[[f.or,f.y],[f.fr,f.y],[f.or,f.y-1],[f.or,f.y+1],[f.or,0]]:[[f.fr,0]];
  var short=f.fr.replace(/\s+\d+$/,'').split(/\s+-\s+/)[0];if(!f.y&&short!==f.fr)tries.push([short,0]);
- function next(i){if(i>=tries.length)return Promise.resolve('');return tmdb(tries[i][0],tries[i][1]).then(function(r){r=r.filter(function(x){var yy=+(x.release_date||'').slice(0,4)||0;return x.poster_path&&(!f.y||!yy||Math.abs(yy-f.y)<=1)});return r.length?{p:r[0].poster_path,t:r[0].title,id:r[0].id,y:+(r[0].release_date||'').slice(0,4)||0}:next(i+1)})}
+ function next(i){if(i>=tries.length)return Promise.resolve('');return tmdb(tries[i][0],tries[i][1]).then(function(r){r=r.filter(function(x){var yy=+(x.release_date||'').slice(0,4)||0;return x.poster_path&&(!f.y||!yy||Math.abs(yy-f.y)<=1)});var nq=norm(tries[i][0]||''),ex=function(x){return norm(x.title||'')===nq||norm(x.original_title||'')===nq?1:0};r.sort(function(a,b){return ex(b)-ex(a)||(b.vote_count||0)-(a.vote_count||0)});return r.length?{p:r[0].poster_path,t:r[0].title,id:r[0].id,y:+(r[0].release_date||'').slice(0,4)||0}:next(i+1)})}
  return next(0);
 }
 function badInfo(f,i){return i&&typeof i==='object'&&!i.fix&&!i.tv&&f.y&&i.y&&Math.abs(i.y-f.y)>1&&f.cat!=='Séries'}
