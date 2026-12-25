@@ -187,6 +187,16 @@ function doPost(e) {
           if (roots.indexOf(String(r[0])) < 0) files.push({ r: String(r[0]), p: String(r[1]), s: +r[2] || 0, m: +r[3] || 0 });
         });
       }
+      // Date d'arrivée : un fichier apparu sur le WD depuis le dernier scan compte comme ajouté maintenant,
+      // même si sa date d'origine est ancienne (film déplacé de Whale, copie qui garde la date).
+      var prevM = {}, nPrev = 0;
+      if (fsh.getLastRow() >= 2) fsh.getRange(2, 1, fsh.getLastRow() - 1, 4).getValues().forEach(function (r) { prevM[r[0] + '|' + r[1]] = +r[3] || 0; nPrev++; });
+      var nowMs = Date.now();
+      files.forEach(function (f) {
+        var k = f.r + '|' + f.p;
+        if (k in prevM) f.m = Math.max(+f.m || 0, prevM[k]);
+        else if (nPrev && (f.r === 'Z' || f.r === 'S')) f.m = Math.max(+f.m || 0, nowMs);
+      });
       var lib = hmdbBuildLibrary(files, corrections_());
       if (!lib.length) return json_({ ok: false, error: 'aucun titre reconnu : rien n\'a été modifié' });
       var HEAD = ['Titre', 'Année', 'Catégorie', 'Saga', 'Emplacement', 'Ajouté (horodatage)', 'Langues', 'Go WD', 'Go Whale', 'Fichiers WD'];
