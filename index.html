@@ -877,6 +877,7 @@ function grpPanel(name,mem){
 function galHtml(rows){
  var list=rows.filter(function(f){return !SHOWN[f.id]});
  if(!grouping())return list.map(function(f){return SEL===f.id?tile(f)+'<div class="gdet">'+card(f)+'</div>':tile(f)}).join('');
+ if(ui.cat==='saga:'&&(!ui.sort||ui.sort==='new'||ui.sort==='az')){var sk=function(f){return(sagaOf(f)||title(f)).replace(/^(le |la |les |l'|the )/i,'')};list=list.slice().sort(function(a,b){return sk(a).localeCompare(sk(b),'fr',{sensitivity:'base'})||(+year(a)||0)-(+year(b)||0)})}
  var by={};list.forEach(function(f){var s=sagaOf(f);if(s)(by[s]=by[s]||[]).push(f)});
  var done={},out='';
  list.forEach(function(f){var s=sagaOf(f);
