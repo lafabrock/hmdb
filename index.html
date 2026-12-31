@@ -428,7 +428,7 @@ function profPick(){
  curId=null;TVF=null;var adm=ME&&ME.role==='admin';
  overlay('<div class="prof"><h2>Qui regarde ?</h2>'+(CODE?'':'<form id="login" class="login"><input id="codein" autocomplete="off" aria-label="Code famille" placeholder="Ton code famille"><button class="rndb" type="submit">Entrer</button></form><p class="hint">Avec le code, tu peux lire les films et tes choix suivent sur tous les appareils.</p>')+
   '<div class="profs">'+PROFILES.map(function(x){return'<button class="pf'+(x[0]===PROF?' on':'')+'" data-setprof="'+x[0]+'"><span style="background:'+x[2]+'">'+esc(x[1].charAt(0))+'</span>'+esc(x[1])+'</button>'}).join('')+'</div><p class="meta">« Famille » garde les choix communs. Chaque prénom a ses propres « Déjà vu » et « À voir ».</p>'+
-  (CODE?'<div class="profx"><button class="tvbtn" data-rescan="1">Mettre à jour la vidéothèque</button>'+(adm?'<button class="tvbtn" data-tab="dup">À traiter</button>':'')+'<button class="tvbtn" data-logout="1">Changer de code</button></div>':'')+'</div>');
+  (CODE?'<div class="profx"><button class="tvbtn" data-rescan="1">Mettre à jour la vidéothèque</button>'+(adm?'<button class="tvbtn" data-tab="dup">À traiter</button>':'')+'<button class="tvbtn" data-logout="1">Changer de code</button></div>':'')+(TV?'<div class="profx"><button class="tvbtn" data-snd="1">Sons '+SNDN[SND]+'</button></div>':'')+'</div>');
  OV.classList.add('profov');var on=OV.querySelector('.pf.on');if(on)on.focus();
 }
 function color(f){return COLORS[((f.y||7)+f.fr.length)%COLORS.length]}
@@ -1313,7 +1313,7 @@ function saveUi(){lsSet('ui2',ui)}
 function redraw(){if(OV&&TVF!=null)tvRender();else if(OV&&curId!=null)showCard(curId);else render()}
 document.addEventListener('click',function(e){
  var b=e.target.closest('button');if(!b||(b.form&&b.type==='submit'))return;
- var d=b.dataset;if(b.closest('.menu,.profx')){closeOV();if(TV)setTimeout(function(){if(!OV)focusMain()},0)}
+ var d=b.dataset;if(!d.snd&&b.closest('.menu,.profx')){closeOV();if(TV)setTimeout(function(){if(!OV)focusMain()},0)}
  if(d.more){menuOpen();return}
  if(d.srch){SRCH=!document.body.classList.contains('srch');if(!SRCH){ui.q='';$('q').value='';ui.filt=false;ui.yr='';ui.st='all';if(ui.cat&&!isScut())ui.cat='';saveUi()}render();if(SRCH)($('voice')||$('q')).focus();return}
  if(d.tgt!=null){EVI=+d.tgt;render();return}
@@ -1336,6 +1336,7 @@ document.addEventListener('click',function(e){
  if(d.debre){DEBERR='';DEB=null;loadDeb(true);render();return}
  if(d.rst){ui.cat='';ui.yr='';ui.st='all';saveUi();render();return}
  if(d.flt){ui.filt=!ui.filt;saveUi();render();if(ui.filt&&TV){var c0=document.querySelector('#cats .chip,#sts .chip');if(c0)c0.focus()}return}
+ if(d.snd){SND=(SND+2)%3;lsSet('snd',SND);var sb=OV&&OV.querySelector('[data-snd]');if(sb)sb.textContent='Sons '+SNDN[SND];BIRD.ok();return}
  if(d.logout){CODE='';ME=null;PATHS=null;try{localStorage.removeItem('films912-paths')}catch(e){}lsSet('code','');lsSet('me',null);render();return}
  if(d.scat!=null){ui.tab='lib';ui.cat=d.scat;ui.st='all';ui.yr='';ui.q='';var qq=$('q');if(qq)qq.value='';SEL=null;GSEL=null;saveUi();render();window.scrollTo(0,0);return}
  if(d.vmode){if(d.vmode==='list')ui.view='list';else{ui.view='gal';ui.pst=d.vmode==='pst'}saveUi();render();return}
@@ -1391,8 +1392,49 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)sync
 setInterval(function(){if(!document.hidden)sync()},60000);
 
 $('q').value=ui.q||'';
+/* ---------- Chant d'hirondelle : à la télé, chaque saut de vignette joue la note suivante d'une petite mélodie ----------
+   Sons fabriqués sur place (aucun fichier). SND = 2 normal, 1 doux, 0 coupé ; réglage par appareil, dans l'écran « Qui regarde ? ». */
+var SND=lsGet('snd',2),SNDN=['coupés','doux','normaux'];
+var BIRD=(function(){
+ var AC=window.AudioContext||window.webkitAudioContext,ctx=null,out=null,step=0,last=0,
+  N=[1175,1319,1568,1760,1976,2349,2637,3136], // ré, mi, sol, la, si, ré, mi, sol
+  // quatre phrases de huit notes ; la dernière de chaque phrase est un trille
+  M=[2,4,5,4,2,3,5,7, 5,4,2,3,1,2,4,2, 2,3,4,5,6,5,4,6, 7,5,6,4,5,3,1,2];
+ function wire(c){ // la sortie, avec un très léger écho de cour
+  var g=c.createGain(),d=c.createDelay(.5),e=c.createGain(),f=c.createBiquadFilter();
+  d.delayTime.value=.11;e.gain.value=.16;f.type='lowpass';f.frequency.value=3200;
+  g.connect(c.destination);g.connect(d);d.connect(f);f.connect(e);e.connect(c.destination);return g}
+ function pip(c,to,f,t,len,vol,from){ // un « vit » : la voix grimpe d'un coup puis se pose sur la note
+  var o=c.createOscillator(),h=c.createOscillator(),hg=c.createGain(),g=c.createGain();
+  [[o,1],[h,2]].forEach(function(x){var p=x[0].frequency;x[0].type='sine';p.setValueAtTime(f*from*x[1],t);p.exponentialRampToValueAtTime(f*1.09*x[1],t+len*.3);p.exponentialRampToValueAtTime(f*x[1],t+len*.6);p.exponentialRampToValueAtTime(f*.96*x[1],t+len)});
+  hg.gain.value=.1;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.006);g.gain.setValueAtTime(vol,t+len*.4);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g);h.connect(hg);hg.connect(g);g.connect(to);o.start(t);h.start(t);o.stop(t+len+.02);h.stop(t+len+.02)}
+ function note(c,to,i,t,vol){
+  var f=N[M[i%M.length]],k=i%8;
+  if(k===7){for(var j=0;j<6;j++)pip(c,to,j%2?f*1.122:f,t+j*.034,.032,vol*(.55+j*.08),.97);return} // trille
+  if(k===2||k===5){pip(c,to,f*1.189,t,.035,vol*.6,.9);pip(c,to,f,t+.042,.085,vol,.8);return}       // petite note devant
+  pip(c,to,f,t,.095,vol,k%2?1.3:.74)}                                                                // en descendant, en montant
+ function ready(){
+  if(!AC||!SND)return null;
+  try{if(!ctx){ctx=new AC();out=wire(ctx)}if(ctx.state==='suspended')ctx.resume();return ctx}catch(e){return null}}
+ function place(x){ // l'oiseau suit la vignette, un peu à gauche ou à droite
+  if(!ctx.createStereoPanner)return out;var p=ctx.createStereoPanner();p.pan.value=Math.max(-.6,Math.min(.6,x));p.connect(out);setTimeout(function(){p.disconnect()},900);return p}
+ var vol=function(){return SND===1?.045:.13};
+ return{
+  M:M,wire:wire,note:note,
+  hop:function(el,rep){
+   var n=Date.now();if(n-last<90)return;                                // touche maintenue : pas de mitraillette
+   var c=ready();if(!c)return;
+   if(n-last>6000&&step%8)step=(Math.floor(step/8)+1)*8;                // après une pause, on repart au début d'une phrase
+   last=n;var b=el&&el.getBoundingClientRect(),x=b?(b.left+b.width/2)/innerWidth*2-1:0;
+   note(c,place(x),step,c.currentTime+.005,vol()*(rep?.6:1));step=(step+1)%M.length},
+  ok:function(){var c=ready();if(!c)return;var t=c.currentTime+.005,v=vol();pip(c,out,1568,t,.07,v*.8,.75);pip(c,out,2349,t+.08,.12,v,.75)},
+  back:function(){var c=ready();if(!c)return;var t=c.currentTime+.005,v=vol();pip(c,out,1976,t,.07,v*.7,1.25);pip(c,out,1319,t+.08,.11,v*.8,1.25)},
+  sleep:function(){if(ctx&&ctx.state==='running')ctx.suspend()}
+ }})();
 if(TV){
  document.body.classList.add('tv');
+ document.addEventListener('visibilitychange',function(){if(document.hidden)BIRD.sleep()});
  var FOC='button,a[href],input,select,summary,[tabindex]:not([tabindex="-1"])';
  var vis=function(el){var r=el.getBoundingClientRect();return r.width>0&&r.height>0};
  var spatial=function(dir,a,list){
@@ -1437,10 +1479,12 @@ if(TV){
   q1.addEventListener('keydown',function(e){if(e.key==='Enter'&&q1.readOnly){e.preventDefault();edit()}});
   q1.addEventListener('click',edit);q1.addEventListener('blur',function(){setTimeout(function(){if(document.activeElement!==q1)q1.readOnly=true},50)});}
  document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.repeat){var q=document.activeElement;if(q&&q!==document.body&&!(q.dataset&&q.dataset.snd))BIRD.ok();return}
   var a=document.activeElement,txt=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key)<0)return;
   if(txt&&!a.readOnly&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
   if(nav(e.key))e.preventDefault();
+  var b=document.activeElement;if(b&&b!==a&&b!==document.body)BIRD.hop(b,e.repeat);
  });
  var hero=$('hero'),HF=null;
  var heroFill=function(t){
@@ -1464,6 +1508,7 @@ if(TV){
   if(SRCH||ui.q){$('srch').click();focusMain();return true}
   return false;
  };
+ var _back=window.hmdbBack;window.hmdbBack=function(){var r=_back();if(r)BIRD.back();return r};
  var _render=render;render=function(){
   var a=document.activeElement,ds=a&&a.dataset||{},key=null;
   ['tile','grp','scat','cat','yr','st','tab','s','setpl','tgt','lsort','vmode'].forEach(function(n){if(key==null&&ds[n]!=null)key=[n,ds[n],ds.id]});
