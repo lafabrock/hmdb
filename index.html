@@ -1134,7 +1134,7 @@ function detPump(){if(DQrun)return;var it=DQ.shift();if(!it)return;var f=FILMS[i
 function detWant(el){var id=+el.dataset.dk,f=FILMS[id],d=DET[pkey(f)];if(d&&(d.om||!OMDB_KEY))return;if(!DQ.some(function(x){return x[0]===id})){DQ.push([id,0]);detPump()}}
 function dupView(){
  mergeDups();
- var lib=FILMS.filter(function(f){return f.nas&&f.dupOf==null}),films=lib.filter(function(f){return f.cat!=='Séries'}),g=function(x){return x>=100?Math.round(x)+' Go':(Math.round(x*10)/10)+' Go'};
+ var lib=FILMS.filter(function(f){return f.nas&&f.dupOf==null}),films=lib.filter(function(f){return f.cat!=='Séries'}),g=function(x){return String(x>=100?Math.round(x):Math.round(x*10)/10).replace('.',',')+' Go'};
  var tz=0,tw=0;lib.forEach(function(f){tz+=f.gz||0;tw+=f.gw||0});
  var row=function(f,extra){return'<button class="duprow" data-adm="'+f.id+'"><b>'+esc(title(f))+'</b> <span class="meta">'+esc(year(f)||'')+'</span><span class="dupz">'+extra+'</span></button>'};
  var files=function(f){return pathsOf(f).filter(function(x){return/\.(mkv|mp4|avi|m4v)$/i.test(x[1])}).map(function(x){return x[1].split('/').pop()})};
@@ -1143,8 +1143,19 @@ function dupView(){
  var sect=function(id,ico,t,desc,list,ex){S.push({id:id,ico:ico,t:t,desc:desc,list:list,ex:ex})};
  // 1. signalés
  sect('pb','⚠️','Signalés par la famille','Problèmes déclarés avec « Signaler un problème » (pas de VF, ça saccade…).',lib.filter(function(f){return pbFor(f)}),function(f){var p=pbFor(f);return esc(p.par+' : '+p.note)});
+ // 1 bis. déjà vus : d'abord ce que toute la famille a vu, puis ce qu'une personne a vu et que personne d'autre n'attend
+ var seenBy=function(f){
+  var k=pkey(f);if(STATE['star|'+k]==='avoir'||STATE[k]==='avoir')return null;
+  var P=PROFILES.filter(function(p){return p[0]!=='famille'}),v=[],w=false,e=[];
+  P.forEach(function(p){var x=STATE['p:'+p[0]+'|'+k];if(x==='vu')v.push(p[1]);else if(x==='avoir')w=true;else if(x==='encours')e.push(p[1])});
+  if(w)return null;var all=STATE[k]==='vu'||v.length===P.length;if(!all&&!v.length)return null;
+  return{all:all,t:(all?'Vu en famille':'Vu par '+listFr(v))+(e.length?', en cours pour '+listFr(e):'')};
+ };
+ var done=[],dAll=0,dOne=0;lib.forEach(function(f){if(!(f.gz>0))return;var x=seenBy(f);if(!x)return;f._v=x;done.push(f);if(x.all)dAll+=f.gz;else dOne+=f.gz});
+ done.sort(function(a,b){return(b._v.all-a._v.all)||(b.gz-a.gz)});
+ sect('seen','','Déjà vus, à supprimer ?','Sur le WD, du plus gros au plus petit : '+g(dAll)+' déjà vus en famille, '+g(dOne)+' vus par une partie seulement. Les films marqués « À voir » ou « À regarder pronto » n\'y sont jamais. HMDB ne supprime rien : c\'est à toi d\'effacer les fichiers. Pour remplir la liste, choisis le profil « Famille » et clique sur « Déjà vu ».',done,function(f){return esc(f._v.t)+', '+g(f.gz)+(f.loc==='ZW'?', copie sur Whale':'')});
  // 2. doublons même disque
- sect('multi','👯','Plusieurs fichiers sur le WD','Le même film en plusieurs versions sur le WD : garde la meilleure.',films.filter(function(f){return(f.nz||0)>1}).sort(function(a,b){return(b.gz||0)-(a.gz||0)}),function(f){return f.nz+' fichiers · '+g(f.gz||0)+(f.dups?' · aussi nommé « '+esc(f.dups.join(' », « '))+' »':'')});
+ sect('multi','👯','Plusieurs fichiers sur le WD','Le même film en plusieurs versions sur le WD : garde la meilleure.',films.filter(function(f){return(f.nz||0)>1}).sort(function(a,b){return(b.gz||0)-(a.gz||0)}),function(f){return f.nz+' fichiers, '+g(f.gz||0)+(f.dups?', aussi nommé « '+esc(f.dups.join(' », « '))+' »':'')});
  // 3. WD + Whale
  var both=lib.filter(function(f){return f.loc==='ZW'}).sort(function(a,b){return(b.gz||0)-(a.gz||0)}),sb=0;both.forEach(function(f){sb+=Math.min(f.gz||0,f.gw||0)});
  sect('both','💾','Sur le WD et sur Whale','Copie en double sur les deux disques (≈ '+g(sb)+' à gagner). Tailles WD / Whale.',both,function(f){return g(f.gz||0)+' / '+g(f.gw||0)});
