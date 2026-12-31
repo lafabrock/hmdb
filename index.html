@@ -274,7 +274,7 @@ footer{padding:0 var(--pad) 32px;color:var(--doux);font-size:var(--f1);max-width
 @media (min-width:800px) and (min-height:761px){body:not(.tv) header{position:sticky;top:0;z-index:5}}
 
 /* Télé : 1280 unités de large, quelle que soit la définition de la box */
-body.tv{--u:calc(100vw/1280);--f1:calc(var(--u)*18);--f2:calc(var(--u)*20);--f3:calc(var(--u)*24);--f4:calc(var(--u)*34);--f5:calc(var(--u)*60);--pad:calc(var(--u)*56);--tw:calc(var(--u)*150);--tg:calc(var(--u)*20);--hh:calc(var(--u)*132);overflow-x:hidden}
+body.tv{--u:calc(100vw/1280);--f1:calc(var(--u)*18);--f2:calc(var(--u)*20);--f3:calc(var(--u)*24);--f4:calc(var(--u)*34);--f5:calc(var(--u)*60);--pad:calc(var(--u)*56);--tw:calc(var(--u)*150);--tg:calc(var(--u)*20);--hh:calc(var(--u)*166);overflow-x:hidden}
 body.tv footer{display:none}
 body.tv :focus{outline:calc(var(--u)*4) solid #fff;outline-offset:calc(var(--u)*4)}
 body.tv .topbar{padding-top:calc(var(--u)*24);gap:calc(var(--u)*26)}
@@ -340,6 +340,9 @@ body.tv .bdg,body.tv .agb{font-size:calc(var(--u)*16)}
 body.tv .ov:not(.tvov) .mod{max-width:calc(var(--u)*860);padding:calc(var(--u)*36)}
 body.tv .pf span{width:calc(var(--u)*92);height:calc(var(--u)*92)}
 .fgo:empty{display:none}
+.frq{margin:6px 0 0;max-width:60ch;font-size:var(--f3);line-height:1.3;font-style:italic;color:var(--txt)}
+.frq:empty{display:none}
+#hero p.frq{max-width:none;color:var(--txt);font-size:calc(var(--u)*22)}
 @media (min-width:800px){.fiche{grid-template-rows:auto 1fr;row-gap:12px}.fiche .fposter{grid-row:1/span 2}}
 .lhs{align-self:flex-start}
 .lbar{flex-wrap:wrap}
@@ -449,9 +452,10 @@ function smb(x){return NAS+[ROOTS[x[0]]].concat(x[1].split('/')).map(encodeURICo
 function epName(p){var b=p.split('/').pop().replace(/\.(mkv|mp4|avi|m4v)$/i,'').replace(/[._]+/g,' '),m=b.match(/S(\d{1,2})\s?E(\d{1,3})/i);if(m)return'S'+('0'+m[1]).slice(-2)+'E'+('0'+m[2]).slice(-2);var q=(b.match(/\b(2160p|1080p|720p|4K|MULTI|VFF|VFQ|VF2|TRUEFRENCH|FRENCH|VOSTFR|EXTENDED|ROGUE CUT|DIRECTOR'?S CUT)\b/gi)||[]).map(function(s){return s.toUpperCase()}).filter(function(s,k,A){return A.indexOf(s)===k});if(!/MULTI|VF|FRENCH|VOSTFR/.test(q.join(' ')))q.unshift('VO ?');return q.length>1?'Version '+q.join(' · '):b.slice(0,40)}
 /* Un seul lecteur à la fois : VLC ou Nova (box, Android), petit fichier .m3u ou lecteur HMDB (PC) */
 var PCM=lsGet('pcm','m3u');
-function pattr(src,x,f,t,fk){
+function pattr(src,x,f,t,fk,mode){
+ mode=mode||PCM;
  var c=' data-fid="'+f.id+'" data-ptitle="'+esc(t)+'"'+(fk?' data-fk="'+fk+'"':'');
- if(PCPLAY&&PCM==='pc')return'data-pcplay="'+esc(src==='deb'?'hmdbplay:///U/'+encodeURIComponent(x.u):pcUrl(x))+'"'+c;
+ if(PCPLAY&&mode==='pc')return'data-pcplay="'+esc(src==='deb'?'hmdbplay:///U/'+encodeURIComponent(x.u):pcUrl(x))+'"'+c;
  if(src==='deb')return'data-play="'+esc(x.u)+'" data-pl="'+PLAYER+'"'+c;
  if(PCPLAY){var k=f.id+'#'+x[0]+x[1];M3U[k]=[x];return'data-m3u="'+esc(k)+'"'+c}
  return'data-play="'+esc(smb(x))+'" data-sub="'+esc(subUrl(x))+'" data-pl="'+PLAYER+'"'+c;
@@ -461,6 +465,8 @@ function playerSeg(){
  if(!TV&&!APP&&!ANDROID)return'';
  return'<span class="seg" role="group" aria-label="Lecteur">'+Object.keys(PLAYERS).map(function(k){return'<button data-fk="set'+k+'" data-setpl="'+k+'" class="'+(PLAYER===k?'on':'')+'">Lire avec '+PLAYERS[k][0]+'</button>'}).join('')+'</span>';
 }
+// sur PC, l'autre façon de lire reste toujours à côté du bouton principal ; la dernière utilisée devient « Regarder »
+function pcAlt(src,x,f,t){if(!PCPLAY)return'';var m=PCM==='pc'?'m3u':'pc';return'<button class="tvbtn" data-pcm="'+m+'" '+pattr(src,x,f,t,'alt',m)+'>'+(m==='pc'?'Ouvrir dans VLC':'Télécharger le .m3u')+'</button>'}
 function debLabel(x,n){var q=(x.n.match(/2160p|1080p|720p|MULTI|VFF|VFQ|TRUEFRENCH|FRENCH|VOSTFR/gi)||[]).map(function(z){return z.toUpperCase()}).filter(function(z,k,A){return A.indexOf(z)===k}).join(' ');return'Debrid-Link '+(n?n+1+' ':'')+(x.s?'('+(x.s/1073741824).toFixed(1).replace('.',',')+' Go'+(q?', '+q:'')+')':q)}
 /* main : bouton principal ; vers : autres versions ; eps : épisodes ; note : pourquoi on ne peut pas lire */
 function plays(f,tv){
@@ -474,10 +480,11 @@ function plays(f,tv){
  var ps=o.ps;o.ser=isSeries(f)||ps.length>3;
  if(ps.length&&!o.ser){
   if(ps.length>1){var fr=function(x){return/MULTI|\bVF|FRENCH/i.test(x[1])?1:0};ps=ps.slice().sort(function(a,b){return fr(b)-fr(a)})}
-  o.main=go(pattr('nas',ps[0],f,T,'go'));
+  o.main=go(pattr('nas',ps[0],f,T,'go'))+pcAlt('nas',ps[0],f,T);
   if(ps.length>1)o.vers=ps.slice(1).map(function(x,n){return'<button class="tvbtn" '+pattr('nas',x,f,T,'v'+n)+'>'+esc(epName(x[1]).replace(/ · /g,', ').replace(/(\d)P\b/g,'$1p'))+'</button>'}).join('');
  }else if(ps.length&&!tv){
   if(PCPLAY&&PCM==='m3u'){M3U[f.id]=ps;o.main='<button class="playb go" data-fk="go" data-m3u="'+f.id+'" data-ptitle="'+esc(T)+'">Regarder toute la série</button>'}
+  if(PCPLAY)o.main+=PCM==='m3u'?'<button class="tvbtn" data-fk="alt" data-setpc="pc">Ouvrir les épisodes dans VLC</button>':'<button class="tvbtn" data-fk="alt" data-setpc="m3u">Passer au fichier .m3u</button>';
   var G={},ord=[];ps.forEach(function(x){var d=x[1].split('/').slice(0,-1).join(' / ')||'Épisodes';if(!G[d]){G[d]=[];ord.push(d)}G[d].push(x)});
   o.eps=ord.map(function(d,i){return'<details'+(i===0?' open':'')+'><summary>'+esc(d.split(' / ').pop())+' ('+G[d].length+')</summary><div class="eps">'+G[d].map(function(x){return'<button class="tvbtn" '+pattr('nas',x,f,T+' '+epName(x[1]))+'>'+(epSeen(f,smb(x))?'✓ ':'')+esc(epName(x[1]))+'</button>'}).join('')+'</div></details>'}).join('');
  }
@@ -486,7 +493,7 @@ function plays(f,tv){
   o.eps+='<details'+(ps.length?'':' open')+'><summary data-fk="debs">Sur Debrid-Link ('+L.length+')</summary><div class="eps">'+h+'</div></details>';
  }else if(L.length){
   L.sort(function(a,c){return(c.c||0)-(a.c||0)||(c.s||0)-(a.s||0)});
-  var rest=L;if(!o.main){o.main=go(pattr('deb',L[0],f,T,'go'));o.note='';rest=L.slice(1)}
+  var rest=L;if(!o.main){o.main=go(pattr('deb',L[0],f,T,'go'))+pcAlt('deb',L[0],f,T);o.note='';rest=L.slice(1)}
   o.vers+=rest.map(function(x,n){return'<button class="tvbtn" '+pattr('deb',x,f,T,'deb'+n)+'>'+esc(debLabel(x,n))+'</button>'}).join('');
  }
  return o;
@@ -604,6 +611,16 @@ function soft(){var a=document.activeElement;if(!OV&&SEL==null&&GSEL==null&&wind
 var OMDB_KEY='b95c37b1';
 var DET=lsGet('det',{}),SEAS={},TVF=null,TVS=null,TVRND=false;
 function saveDet(){var k=Object.keys(DET);if(k.length>1200)k.slice(0,k.length-1200).forEach(function(x){delete DET[x]});lsSet('det',DET)}
+/* Répliques : une phrase moqueuse par film, dans repliques.json (clé : titre sans accents ni espaces|année) */
+var REPL={};
+fetch('repliques.json').then(function(r){return r.ok?r.json():{}}).then(function(j){REPL=j||{};document.querySelectorAll('[data-rq]').forEach(function(el){var f=FILMS[+el.dataset.rq];if(f)el.textContent=replique(f)})}).catch(function(){});
+function replique(f){
+ var T=[f.fr,f.or,title(f)],y=+f.y||+year(f)||0,Y=y?[y,y-1,y+1]:[0,''];
+ for(var i=0;i<T.length;i++){if(!T[i])continue;var s=norm(T[i]).replace(/[^a-z0-9]/g,'');for(var j=0;j<Y.length;j++){var q=REPL[s+'|'+Y[j]];if(q)return q}}
+ // film sans année dans la vidéothèque, mais dont TMDB connaît l'année
+ if(!+f.y){var z=norm(f.fr).replace(/[^a-z0-9]/g,'');return REPL[z+'|0']||REPL[z+'|']||''}
+ return'';
+}
 function tget(path){return fetch('https://api.themoviedb.org/3/'+path+(path.indexOf('?')<0?'?':'&')+'api_key='+TMDB_KEY+'&language=fr-FR').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function isSeries(f){return f.cat==='Séries'||!!(info(f)&&info(f).tv)}
 function loadDet(f){
@@ -1051,7 +1068,7 @@ function card(f,tv,pl){
  var poster=(d&&d.p)||(i&&i.p)||'',ps=' style="background-color:'+c+'"',pin='<span class="pt" aria-hidden="true"'+(f.livre?'':' data-tt="'+f.id+'"')+'>'+esc(T)+'</span>';
  return'<div class="fiche" data-cid="'+f.id+'">'+
   (tv?'<div class="fposter" data-pk="'+f.id+'"'+ps+'>'+pin+'</div>':'<a class="fposter" data-pk="'+f.id+'" href="'+(id?'https://www.themoviedb.org/'+(i.tv?'tv/':'movie/')+id:'https://www.google.com/search?tbm=isch&q='+enc('affiche film '+T+' '+Y))+'" target="_blank" rel="noopener" aria-label="Voir la page TMDB"'+ps+'>'+pin+'</a>')+
-  '<div class="fin"><div><h2 data-tt="'+f.id+'">'+esc(T)+'</h2>'+(orig&&norm(orig)!==norm(T)?'<div class="forig">'+esc(orig)+'</div>':'')+'</div>'+
+  '<div class="fin"><div><h2 data-tt="'+f.id+'">'+esc(T)+'</h2>'+(orig&&norm(orig)!==norm(T)?'<div class="forig">'+esc(orig)+'</div>':'')+'<p class="frq" data-rq="'+f.id+'">'+esc(replique(f))+'</p></div>'+
   '<p class="fline">'+factLine(f,d)+(notes?' '+notes+'.':'')+'</p>'+pgBadge(f)+'</div>'+
   '<div class="frest">'+(d&&d.ov?'<p class="fsyn">'+esc(d.ov)+'</p>':'')+(V?'<p class="fvote">'+esc(V)+'</p>':'')+
   (p?'<div class="pbflag">Problème signalé par '+esc(p.par)+' : '+esc(p.note)+'</div>':'')+
@@ -1291,6 +1308,7 @@ document.addEventListener('click',function(e){
  if(d.tgt!=null){EVI=+d.tgt;render();return}
  if(d.mopt!=null){MORE=MORE===+d.mopt?null:+d.mopt;redraw();return}
  if(d.setpc){PCM=d.setpc;lsSet('pcm',PCM);redraw();return}
+ if(d.pcm){PCM=d.pcm;lsSet('pcm',PCM);setTimeout(redraw,300)}
  if(d.m3u!=null){var fm=FILMS[parseInt(d.m3u,10)];if(fm)started(fm,'m3u',d.ptitle);m3u(M3U[d.m3u]||[],d.ptitle);flash('Ouvre le fichier téléchargé avec VLC');return}
  if(d.pcplay){if(d.fid!=null&&FILMS[+d.fid])started(FILMS[+d.fid],d.pcplay,d.ptitle);location.href=d.pcplay;return}
  if(d.play){play(d.play,d.ptitle,d.pl,d.sub,d.fid);return}
@@ -1417,7 +1435,7 @@ if(TV){
  var heroFill=function(t){
   if(t.dataset.grp!=null){HF=null;hero.innerHTML='<b>'+esc(t.dataset.grp)+'</b><p>'+esc(t.querySelector('.ty').textContent)+'</p>';return}
   var f=FILMS[+t.dataset.tile];if(!f)return;HF=f;var e=endTxt(f),pg=pgText(f);
-  hero.innerHTML='<b>'+esc(title(f))+'</b><p>'+[factLine(f,DET[pkey(f)]),pg?esc(pg)+'.':'',e?'<strong>Lancé maintenant, '+e+'.</strong>':''].filter(Boolean).join(' ')+'</p>';
+  hero.innerHTML='<b>'+esc(title(f))+'</b><p class="frq">'+esc(replique(f))+'</p><p>'+[factLine(f,DET[pkey(f)]),pg?esc(pg)+'.':'',e?'<strong>Lancé maintenant, '+e+'.</strong>':''].filter(Boolean).join(' ')+'</p>';
  };
  document.addEventListener('focusin',function(e){var t=e.target;if(!OV&&t.classList&&t.classList.contains('tile'))heroFill(t)});
  setInterval(function(){var a=document.activeElement;if(!OV&&a&&a.classList.contains('tile'))heroFill(a)},30000);
@@ -1463,7 +1481,7 @@ if(API)jget(API+'?action=library').then(function(j){
 
 /* ---------- Version du site et de l'appli ---------- */
 (function(){
- var SITE_V='30/12/2026',APP_LATEST=8,APK='https://github.com/lafabrock/hmdb/releases/download/tv/hmdb-tv.apk';
+ var SITE_V='31/12/2026',APP_LATEST=8,APK='https://github.com/lafabrock/hmdb/releases/download/tv/hmdb-tv.apk';
  var appV=window.HMDBTV?(window.HMDBTV.version?+window.HMDBTV.version():1):null;
  var el=document.getElementById('vers');if(el)el.textContent='Site '+SITE_V+(appV!=null?', appli v'+appV+(appV>=APP_LATEST?' à jour':' (nouvelle version disponible)'):'');
  if(appV!=null&&appV<APP_LATEST){var b=document.createElement('div');b.className='updbar';b.innerHTML='Une nouvelle version de l\'appli HMDB est disponible. Réinstalle-la depuis <b>'+APK.replace('https://','')+'</b> (Downloader sur la box, Chrome sur tablette).';document.body.insertBefore(b,document.body.firstChild)}
